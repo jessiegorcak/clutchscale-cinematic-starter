@@ -46,7 +46,6 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uCoreColor;
   uniform float uIntensity;
 
-  // Compact 2D simplex-style value noise
   float hash(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
     p += dot(p, p + 45.32);
@@ -70,7 +69,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
     for (int i = 0; i < 4; i++) {
       v += a * noise(p);
-      p = rot * p * 2.03 + vec2(1.7, 9.2);
+      p = rot * p * 2.02 + vec2(1.7, 9.2);
       a *= 0.5;
     }
     return v;
@@ -79,47 +78,64 @@ const FRAGMENT_SHADER = /* glsl */ `
   void main() {
     vec2 aspect = vec2(uResolution.x / max(uResolution.y, 1.0), 1.0);
     vec2 uv = (vUv - 0.5) * aspect;
+    float dist = length(uv);
 
-    // Domain-warped liquid glass distortion
-    float t = uTime * 0.22;
-    vec2 p = uv * 2.1 + uPointer * 0.18;
+    // Slow, velvety silk-obsidian domain warp
+    float t = uTime * 0.14;
+    vec2 p = uv * 1.65 + uPointer * 0.12;
     vec2 q = vec2(
-      fbm(p + vec2(t * 0.7, t * 0.4)),
-      fbm(p + vec2(-t * 0.5, t * 0.6) + vec2(5.2, 1.3))
+      fbm(p + vec2(t * 0.55, t * 0.35)),
+      fbm(p + vec2(-t * 0.42, t * 0.48) + vec2(5.2, 1.3))
     );
     vec2 r = vec2(
-      fbm(p + 2.4 * q + vec2(1.7, 9.2) + t * 0.35),
-      fbm(p + 2.4 * q + vec2(8.3, 2.8) - t * 0.3)
+      fbm(p + 2.1 * q + vec2(1.7, 9.2) + t * 0.28),
+      fbm(p + 2.1 * q + vec2(8.3, 2.8) - t * 0.24)
     );
-    float f = fbm(p + 2.1 * r);
+    float f = fbm(p + 1.85 * r);
 
-    // Specular caustic ridge for liquid-glass refraction feel
-    float ridge = pow(1.0 - abs(f * 2.0 - 1.0), 3.0);
-    float shimmer = smoothstep(0.45, 0.92, f);
+    // Delicate, high-contrast caustic filaments (never muddy wash)
+    float caustic = pow(1.0 - abs(f * 2.0 - 1.0), 5.0);
+    float silk = smoothstep(0.54, 0.94, f);
+    float centerGlow = exp(-dist * dist * 2.6);
 
-    // Scroll-driven palette weights
-    float wText = smoothstep(0.08, 0.22, uScroll) * (1.0 - smoothstep(0.38, 0.50, uScroll));
-    float wNebula = smoothstep(0.38, 0.52, uScroll) * (1.0 - smoothstep(0.68, 0.78, uScroll));
-    float wFly = smoothstep(0.70, 0.80, uScroll) * (1.0 - smoothstep(0.94, 1.0, uScroll));
-    float wLoopGold = smoothstep(0.88, 0.98, uScroll) + (1.0 - smoothstep(0.0, 0.14, uScroll));
+    // Smooth scroll-driven scene weights
+    float wOpen = 1.0 - smoothstep(0.06, 0.18, uScroll);
+    float wText = smoothstep(0.10, 0.26, uScroll) * (1.0 - smoothstep(0.38, 0.50, uScroll));
+    float wNebula = smoothstep(0.40, 0.52, uScroll) * (1.0 - smoothstep(0.68, 0.77, uScroll));
+    float wCore = smoothstep(0.70, 0.79, uScroll) * (1.0 - smoothstep(0.86, 0.92, uScroll));
+    float wTunnel = smoothstep(0.85, 0.93, uScroll) * (1.0 - smoothstep(0.96, 1.0, uScroll));
+    float wLoop = smoothstep(0.95, 1.0, uScroll);
 
+    // Start from true deep luxury obsidian
     vec3 col = uBaseColor;
 
-    // Subtle dark gold liquid sheen for opening & text morph
-    float goldMask = clamp(wText * 0.95 + wLoopGold * 0.35, 0.0, 1.0);
-    col += uGoldColor * (ridge * 0.22 + shimmer * 0.10) * goldMask;
+    // Scene 1 & 2: Deep obsidian with restrained champagne-bronze caustic veins
+    float goldWeight = clamp((wOpen + wLoop) * 0.85 + wText * 0.72, 0.0, 1.0);
+    vec3 bronzeTint = uGoldColor * vec3(0.72, 0.55, 0.30);
+    col += bronzeTint * (caustic * 0.13 + silk * 0.032) * goldWeight;
+    col += uGoldColor * centerGlow * 0.045 * goldWeight;
 
-    // Purple / pink / cyan liquid nebula for carousel act
-    vec3 nebMix = mix(uNebulaA, uNebulaB, smoothstep(0.25, 0.85, q.x + r.y * 0.5));
-    col += nebMix * (ridge * 0.32 + shimmer * 0.16) * wNebula;
+    // Scene 3: Velvety midnight aurora behind the refractive glass carousel
+    // Gives MeshTransmissionMaterial rich, calm color gradients to bend & refract
+    vec3 auroraA = uNebulaA * 0.72;
+    vec3 auroraB = uNebulaB * 0.68;
+    vec3 auroraRose = vec3(0.55, 0.14, 0.38);
+    float band = smoothstep(0.20, 0.82, q.x * 0.65 + r.y * 0.55);
+    vec3 nebMix = mix(auroraA, auroraB, band);
+    nebMix = mix(nebMix, auroraRose, smoothstep(0.55, 0.92, q.y) * 0.45);
+    float horizonRibbon = exp(-pow(uv.y * 1.9 + (q.x - 0.5) * 0.35, 2.0));
+    col += nebMix * (caustic * 0.18 + silk * 0.09 + horizonRibbon * 0.14) * wNebula;
 
-    // Deep sci-fi core pulse during flythrough
-    col += uCoreColor * (ridge * 0.24 + shimmer * 0.08) * wFly;
+    // Scene 4A: Abyssal twilight indigo-violet behind the Singularity Core
+    col += uCoreColor * (caustic * 0.14 + centerGlow * 0.16) * wCore;
+    col += vec3(0.08, 0.14, 0.32) * silk * 0.12 * wCore;
 
-    // Soft radial vignette so foreground 3D pops
-    float dist = length(uv);
-    float vig = smoothstep(1.35, 0.22, dist);
-    col = mix(uBaseColor * 0.65, col, mix(0.45, 1.0, vig));
+    // Scene 4B: Deep warm obsidian-amber atmosphere in the Metallic Tunnel
+    col += uGoldColor * (caustic * 0.10 + centerGlow * 0.14) * wTunnel;
+
+    // Refined studio vignette keeping corners deep and editorial
+    float vig = smoothstep(1.38, 0.18, dist);
+    col = mix(uBaseColor * 0.55, col, mix(0.28, 1.0, vig));
 
     gl_FragColor = vec4(col * uIntensity, 1.0);
   }
@@ -127,11 +143,11 @@ const FRAGMENT_SHADER = /* glsl */ `
 
 export function LiquidDistortionBackground({
   scrollProgressRef,
-  baseColor = "#05060b",
-  goldColor = "#f5b841",
-  nebulaColorA = "#9333ea",
-  nebulaColorB = "#06b6d4",
-  coreColor = "#7c3aed",
+  baseColor = "#04050a",
+  goldColor = "#e8be66",
+  nebulaColorA = "#5b21b6",
+  nebulaColorB = "#0284c7",
+  coreColor = "#6d28d9",
   speed = 1,
   intensity = 1,
 }: LiquidDistortionBackgroundProps) {
@@ -160,7 +176,7 @@ export function LiquidDistortionBackground({
     if (!mat) return;
     mat.uniforms.uTime.value += Math.min(delta, 0.05) * speed;
     mat.uniforms.uScroll.value = scrollProgressRef.current;
-    mat.uniforms.uPointer.value.lerp(pointer, 0.05);
+    mat.uniforms.uPointer.value.lerp(pointer, 0.045);
     mat.uniforms.uResolution.value.set(size.width || 1280, size.height || 720);
   });
 

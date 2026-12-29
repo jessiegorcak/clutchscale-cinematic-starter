@@ -100,7 +100,7 @@ export function AgencyDemoClient() {
   const scrollProgressRef = useRef(0);
   const lenisRef = useRef<Lenis | null>(null);
   const fpsRef = useRef(60);
-  const manualOverrideRef = useRef(false);
+  const manualOverrideRef = useRef(0);
 
   const [activeChapter, setActiveChapter] = useState(0);
   const [focusedProject, setFocusedProject] = useState(0);
@@ -130,11 +130,15 @@ export function AgencyDemoClient() {
     window.__AGENCY_DEMO__ = {
       setProgress: (p: number) => {
         const clamped = Math.max(0, Math.min(1, p));
-        manualOverrideRef.current = true;
+        manualOverrideRef.current = performance.now();
         scrollProgressRef.current = clamped;
         updateChapterFromProgress(clamped);
         const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-        window.scrollTo({ top: clamped * maxScroll, behavior: "instant" as ScrollBehavior });
+        if (lenisRef.current) {
+          lenisRef.current.scrollTo(clamped * maxScroll, { immediate: true });
+        } else {
+          window.scrollTo({ top: clamped * maxScroll, behavior: "instant" as ScrollBehavior });
+        }
       },
       getProgress: () => scrollProgressRef.current,
       getFps: () => fpsRef.current,
@@ -170,15 +174,17 @@ export function AgencyDemoClient() {
       const y = window.scrollY;
       const p = Math.max(0, Math.min(1, y / maxScroll));
 
+      const recentlyOverridden = performance.now() - manualOverrideRef.current < 150;
+      if (recentlyOverridden) return;
+
       // Seamless loop-back when user reaches the very end of the golden tunnel
-      if (p >= 0.996 && !manualOverrideRef.current) {
+      if (p >= 0.996) {
         scrollProgressRef.current = 0;
         lenis.scrollTo(2, { immediate: true });
         updateChapterFromProgress(0);
         return;
       }
 
-      manualOverrideRef.current = false;
       scrollProgressRef.current = p;
       updateChapterFromProgress(p);
     };
