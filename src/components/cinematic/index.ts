@@ -17,3 +17,9 @@ export * from "./GlassCardCarousel";
 export * from "./CameraFlythrough";
 export * from "./LiquidDistortionBackground";
 export * from "./CinematicPostFX";
+
+export * from "./HeroVideoMontage";
+export * from "./ProductTurntable";
+export * from "./KineticMarquee";
+export * from "./LookbookGrid";
+export * from "./LuxuryCommerceShell";

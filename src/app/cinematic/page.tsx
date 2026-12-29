@@ -10,6 +10,15 @@ export const metadata: Metadata = {
 
 const DEMOS = [
   {
+    slug: "luxury-commerce",
+    name: "Maison Vélour · AW27",
+    industry: "Luxury Fashion · Editorial Commerce",
+    accent: "#fbbf24",
+    poster: "/cinematic/luxury-commerce/hero-editorial.jpg",
+    patterns: ["HeroVideoMontage", "360° ProductTurntable", "KineticMarquee", "Lookbook Lightbox + Stripe Bag"],
+    desc: "Full-bleed campaign video montage, interactive 360° drag-to-rotate product turntable with vertical angle rail & loupe zoom, giant kinetic typography marquee, lookbook lightbox, and Stripe-ready checkout.",
+  },
+  {
     slug: "agency",
     name: "Nebula Studio · Concept by ClutchScale AI",
     industry: "Creative Agency · Interactive 3D WebGL",
