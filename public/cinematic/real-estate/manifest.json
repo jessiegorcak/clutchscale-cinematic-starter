@@ -1,0 +1,28 @@
+{
+  "slug": "real-estate",
+  "frameCount": 60,
+  "mobileFrameCount": 30,
+  "fps": 10,
+  "mobileFps": 5,
+  "durationSec": 6.04,
+  "width": 1280,
+  "height": 704,
+  "mobileWidth": 640,
+  "mobileHeight": 352,
+  "formats": [
+    "webp",
+    "avif"
+  ],
+  "poster": "/cinematic/real-estate/poster.webp",
+  "posterAvif": "/cinematic/real-estate/poster.avif",
+  "desktopPattern": "/cinematic/real-estate/desktop/frame-{index}.webp",
+  "mobilePattern": "/cinematic/real-estate/mobile/frame-{index}.webp",
+  "indexPad": 4,
+  "indexStart": 1,
+  "totalDesktopBytes": 3744762,
+  "totalMobileBytes": 656338,
+  "avgDesktopFrameKB": 60.9,
+  "avgMobileFrameKB": 21.4,
+  "source": "ai-video",
+  "generatedAt": "2026-12-29T11:25:26.527Z"
+}

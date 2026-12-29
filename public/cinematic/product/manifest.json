@@ -1,0 +1,28 @@
+{
+  "slug": "product",
+  "frameCount": 60,
+  "mobileFrameCount": 30,
+  "fps": 10,
+  "mobileFps": 5,
+  "durationSec": 6.04,
+  "width": 1280,
+  "height": 704,
+  "mobileWidth": 640,
+  "mobileHeight": 352,
+  "formats": [
+    "webp",
+    "avif"
+  ],
+  "poster": "/cinematic/product/poster.webp",
+  "posterAvif": "/cinematic/product/poster.avif",
+  "desktopPattern": "/cinematic/product/desktop/frame-{index}.webp",
+  "mobilePattern": "/cinematic/product/mobile/frame-{index}.webp",
+  "indexPad": 4,
+  "indexStart": 1,
+  "totalDesktopBytes": 1142426,
+  "totalMobileBytes": 220050,
+  "avgDesktopFrameKB": 18.6,
+  "avgMobileFrameKB": 7.2,
+  "source": "ai-video",
+  "generatedAt": "2026-12-29T11:26:11.501Z"
+}

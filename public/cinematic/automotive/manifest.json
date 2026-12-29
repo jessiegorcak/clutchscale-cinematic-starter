@@ -1,0 +1,28 @@
+{
+  "slug": "automotive",
+  "frameCount": 60,
+  "mobileFrameCount": 30,
+  "fps": 10,
+  "mobileFps": 5,
+  "durationSec": 6.04,
+  "width": 1280,
+  "height": 704,
+  "mobileWidth": 640,
+  "mobileHeight": 352,
+  "formats": [
+    "webp",
+    "avif"
+  ],
+  "poster": "/cinematic/automotive/poster.webp",
+  "posterAvif": "/cinematic/automotive/poster.avif",
+  "desktopPattern": "/cinematic/automotive/desktop/frame-{index}.webp",
+  "mobilePattern": "/cinematic/automotive/mobile/frame-{index}.webp",
+  "indexPad": 4,
+  "indexStart": 1,
+  "totalDesktopBytes": 2199674,
+  "totalMobileBytes": 400150,
+  "avgDesktopFrameKB": 35.8,
+  "avgMobileFrameKB": 13,
+  "source": "ai-video",
+  "generatedAt": "2026-12-29T11:24:36.779Z"
+}

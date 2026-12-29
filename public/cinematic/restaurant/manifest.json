@@ -1,0 +1,28 @@
+{
+  "slug": "restaurant",
+  "frameCount": 60,
+  "mobileFrameCount": 30,
+  "fps": 10,
+  "mobileFps": 5,
+  "durationSec": 6.04,
+  "width": 1280,
+  "height": 704,
+  "mobileWidth": 640,
+  "mobileHeight": 352,
+  "formats": [
+    "webp",
+    "avif"
+  ],
+  "poster": "/cinematic/restaurant/poster.webp",
+  "posterAvif": "/cinematic/restaurant/poster.avif",
+  "desktopPattern": "/cinematic/restaurant/desktop/frame-{index}.webp",
+  "mobilePattern": "/cinematic/restaurant/mobile/frame-{index}.webp",
+  "indexPad": 4,
+  "indexStart": 1,
+  "totalDesktopBytes": 2249714,
+  "totalMobileBytes": 460482,
+  "avgDesktopFrameKB": 36.6,
+  "avgMobileFrameKB": 15,
+  "source": "ai-video",
+  "generatedAt": "2026-12-29T11:25:49.802Z"
+}
