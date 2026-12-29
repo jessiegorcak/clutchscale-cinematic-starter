@@ -82,7 +82,7 @@ export function getOverviewCamera(
   const zBoost = isMobile ? (portrait ? 3.0 : 2.1) : 0;
   switch (layout) {
     case "wall-shelves":
-      return { position: [0, 0.35, 6.2 + zBoost], target: [0, 0.15, 0], fov: isMobile ? 46 : 38 };
+      return { position: [0, 0.28, 7.05 + zBoost], target: [0, 0.12, 0], fov: isMobile ? 46 : 36 };
     case "pedestal-gallery":
       return { position: [0, 1.4, 6.8 + zBoost], target: [0, 0.1, 0], fov: isMobile ? 48 : 40 };
     case "carousel-ring":
@@ -104,7 +104,7 @@ export function getProductSlotTransform(
 
   switch (layout) {
     case "wall-shelves": {
-      const spacing = safeTotal <= 3 ? 2.35 : Math.max(1.75, 6.4 / safeTotal);
+      const spacing = safeTotal <= 3 ? 2.02 : Math.max(1.65, 5.8 / safeTotal);
       const x = centerOffset * spacing;
       // Subtle staggered architectural elevation for visual rhythm
       const y = index === 1 && safeTotal === 3 ? 0.32 : 0.05;
@@ -116,8 +116,8 @@ export function getProductSlotTransform(
         position: [x, y + 0.08, z],
         rotation: [0, x < 0 ? 0.28 : x > 0 ? -0.28 : 0.12, 0],
         supportY: y - 0.32,
-        surfaceY: y - 0.32 + 0.028,
-        spotlightPos: [x, y + 2.5, z + 0.9],
+        surfaceY: y - 0.32 + 0.048,
+        spotlightPos: [x, y + 2.35, z + 0.55],
         labelOffset: [0, 1.02, -0.35],
         inspectCameraPos: [x + camOffsetX, y + 0.52, z + 2.35],
         inspectTarget: [x + camOffsetX * 0.35, y + 0.22, z],
@@ -252,10 +252,10 @@ export function getInspectCamera(
   const freeFrac = 0.62;
   const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
   const dist = (h * 1.45) / (2 * Math.tan(hfov / 2) * freeFrac * 0.7);
-  const d = Math.max(dist, h * 2.4);
+  const d = Math.max(dist, h * 2.55);
   const visibleW = 2 * d * Math.tan(hfov / 2);
   // Move target toward the panel side so the product appears centred in the free area.
-  const shift = visibleW * 0.17 * (opts.panelSide === "right" ? 1 : -1);
+  const shift = visibleW * 0.165 * (opts.panelSide === "right" ? 1 : -1);
   const yaw = 0.32 * (opts.panelSide === "right" ? -1 : 1);
   return {
     position: [x + shift + Math.sin(yaw) * d, cy + h * 0.38, z + Math.cos(yaw) * d],

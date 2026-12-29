@@ -123,7 +123,7 @@ const ATELIER_VERON_CONFIG: SpatialShowroomConfig = {
           "Material.015": { color: "#11151c", metalness: 0.4, roughness: 0.25 },
         },
       },
-      modelCredit: "Watch model: Wristwatch TISSOT 1853 / PR100 by Joachim Bornemann (CC0 1.0, BlenderKit)",
+      modelCredit: "Watch model: Wristwatch PR100 (de-branded) by Joachim Bornemann (CC0 1.0, BlenderKit)",
       specs: [
         { label: "Case", value: "316L Brushed Steel" },
         { label: "Crystal", value: "Sapphire AR Domed" },

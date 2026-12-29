@@ -90,7 +90,7 @@ function ProductStageItem({
 
     // Smooth spotlight intensity: bright dramatic gallery beam on hover or inspect
     if (spotRef.current) {
-      const desiredIntensity = isSelected ? 3.4 : isHovered ? 5.2 : hasSelection ? 1.5 : 3.2;
+      const desiredIntensity = isSelected ? 4.4 : isHovered ? 6.8 : hasSelection ? 1.8 : 5.2;
       spotRef.current.intensity = THREE.MathUtils.lerp(spotRef.current.intensity, desiredIntensity, dt * 6);
     }
 
@@ -141,12 +141,12 @@ function ProductStageItem({
         ref={spotRef}
         position={slot.spotlightPos}
         target={targetObj}
-        angle={0.44}
-        penumbra={0.78}
+        angle={0.40}
+        penumbra={0.82}
         distance={9}
-        decay={1.8}
-        intensity={3.2}
-        color={isHovered || isSelected ? "#fff8ee" : "#dbeafe"}
+        decay={1.7}
+        intensity={5.2}
+        color={isHovered || isSelected ? "#fff6e8" : "#ffeed9"}
         castShadow={!isLowTier}
         shadow-mapSize-width={512}
         shadow-mapSize-height={512}
@@ -226,8 +226,10 @@ function CameraChoreographyRig({
 }: CameraRigProps) {
   const { camera, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
-  const lookAtRef = useRef(new THREE.Vector3(0, 0.15, 0));
+  const lookAtRef = useRef(new THREE.Vector3(0, 0.12, 0));
   const isAnimatingRef = useRef(false);
+  const onOrbitReadyRef = useRef(onOrbitReady);
+  onOrbitReadyRef.current = onOrbitReady;
   const [orbitEnabled, setOrbitEnabled] = useState(false);
 
   const viewportAspect = size.width / Math.max(1, size.height);
@@ -236,31 +238,45 @@ function CameraChoreographyRig({
     [layout, isMobile, viewportAspect]
   );
 
+  const selectedIdKey = selectedProduct?.id ?? null;
+  const slotPosKey = selectedSlot ? selectedSlot.position.join(",") : "";
+
   useEffect(() => {
-    const duration = reducedMotion ? 0.01 : 0.95;
+    const duration = reducedMotion ? 0.01 : 0.85;
     gsap.killTweensOf(camera.position);
     gsap.killTweensOf(lookAtRef.current);
 
-    if (selectedSlot) {
+    if (selectedSlot && selectedProduct) {
       isAnimatingRef.current = true;
       setOrbitEnabled(false);
-      onOrbitReady?.(false);
+      onOrbitReadyRef.current?.(false);
 
       const persp = camera as THREE.PerspectiveCamera;
-      const shot = getInspectCamera(selectedSlot, selectedProduct?.modelSize ?? 1, {
+      const shot = getInspectCamera(selectedSlot, selectedProduct.modelSize ?? 1, {
         isMobile,
         aspect: size.width / Math.max(1, size.height),
         fovDeg: persp.fov,
         panelSide: overlaySide,
       });
-      const [cx, cy, cz] = selectedProduct?.glbUrl ? shot.position : selectedSlot.inspectCameraPos;
-      const [tx, ty, tz] = selectedProduct?.glbUrl ? shot.target : selectedSlot.inspectTarget;
+      const [cx, cy, cz] = selectedProduct.glbUrl ? shot.position : selectedSlot.inspectCameraPos;
+      const [tx, ty, tz] = selectedProduct.glbUrl ? shot.target : selectedSlot.inspectTarget;
 
-      const readyTimer = window.setTimeout(() => {
+      const finalizeInspect = () => {
+        gsap.killTweensOf(camera.position);
+        gsap.killTweensOf(lookAtRef.current);
+        camera.position.set(cx, cy, cz);
+        lookAtRef.current.set(tx, ty, tz);
+        camera.lookAt(tx, ty, tz);
+        if (controlsRef.current) {
+          controlsRef.current.target.set(tx, ty, tz);
+          controlsRef.current.update();
+        }
         isAnimatingRef.current = false;
         setOrbitEnabled(true);
-        onOrbitReady?.(true);
-      }, (duration + 0.6) * 1000);
+        onOrbitReadyRef.current?.(true);
+      };
+
+      const readyTimer = window.setTimeout(finalizeInspect, (duration + 0.45) * 1000);
 
       gsap.to(camera.position, {
         x: cx,
@@ -275,25 +291,40 @@ function CameraChoreographyRig({
         z: tz,
         duration,
         ease: "power3.inOut",
-        onComplete: () => {
-          window.clearTimeout(readyTimer);
-          isAnimatingRef.current = false;
+        onUpdate: () => {
+          camera.lookAt(lookAtRef.current);
           if (controlsRef.current) {
             controlsRef.current.target.copy(lookAtRef.current);
-            controlsRef.current.update();
           }
-          setOrbitEnabled(true);
-          onOrbitReady?.(true);
+        },
+        onComplete: () => {
+          window.clearTimeout(readyTimer);
+          finalizeInspect();
         },
       });
       return () => window.clearTimeout(readyTimer);
     } else {
       isAnimatingRef.current = true;
       setOrbitEnabled(false);
-      onOrbitReady?.(false);
+      onOrbitReadyRef.current?.(false);
 
       const [ox, oy, oz] = overview.position;
       const [tx, ty, tz] = overview.target;
+
+      const finalizeOverview = () => {
+        gsap.killTweensOf(camera.position);
+        gsap.killTweensOf(lookAtRef.current);
+        camera.position.set(ox, oy, oz);
+        lookAtRef.current.set(tx, ty, tz);
+        camera.lookAt(tx, ty, tz);
+        if (controlsRef.current) {
+          controlsRef.current.target.set(tx, ty, tz);
+          controlsRef.current.update();
+        }
+        isAnimatingRef.current = false;
+      };
+
+      const resetTimer = window.setTimeout(finalizeOverview, (duration + 0.45) * 1000);
 
       gsap.to(camera.position, {
         x: ox,
@@ -308,12 +339,21 @@ function CameraChoreographyRig({
         z: tz,
         duration,
         ease: "power3.inOut",
+        onUpdate: () => {
+          camera.lookAt(lookAtRef.current);
+          if (controlsRef.current) {
+            controlsRef.current.target.copy(lookAtRef.current);
+          }
+        },
         onComplete: () => {
-          isAnimatingRef.current = false;
+          window.clearTimeout(resetTimer);
+          finalizeOverview();
         },
       });
+      return () => window.clearTimeout(resetTimer);
     }
-  }, [selectedSlot, selectedProduct, overlaySide, overview, camera, size.width, size.height, isMobile, reducedMotion, onOrbitReady]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedIdKey, slotPosKey, layout, overlaySide, camera, size.width, size.height, isMobile, reducedMotion]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -337,7 +377,7 @@ function CameraChoreographyRig({
       enableDamping
       dampingFactor={0.07}
       minDistance={1.35}
-      maxDistance={4.4}
+      maxDistance={selectedSlot ? 4.4 : 18}
       minPolarAngle={Math.PI * 0.22}
       maxPolarAngle={Math.PI * 0.68}
     />

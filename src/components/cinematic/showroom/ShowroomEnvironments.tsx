@@ -53,9 +53,9 @@ export function ShowroomEnvironment({
       t.anisotropy = 4;
       t.needsUpdate = true;
     };
-    setup(wallDiff, 4.0, 2.6, true);
-    setup(wallNor, 4.0, 2.6, false);
-    setup(wallRough, 4.0, 2.6, false);
+    setup(wallDiff, 2.2, 1.5, true);
+    setup(wallNor, 2.2, 1.5, false);
+    setup(wallRough, 2.2, 1.5, false);
 
     setup(stoneDiff, 1.4, 1.4, true);
     setup(stoneNor, 1.4, 1.4, false);
@@ -78,26 +78,26 @@ export function ShowroomEnvironment({
       {/* 1. WALL SHELVES — Honed Venetian Plaster Flagship Gallery + Bevelled Nero Stone & Bronze Shelves */}
       {layout === "wall-shelves" && (
         <group>
-          {/* Full-height architectural Venetian plaster back wall (extends deep below y=-6 so no bottom seam ever appears) */}
+          {/* Full-height smooth luxury Venetian lime-plaster gallery wall (subtle trowel satin sheen, NOT rough concrete) */}
           <mesh position={[0, 0.2, -0.82]} receiveShadow>
-            <planeGeometry args={[22, 16]} />
+            <planeGeometry args={[24, 16]} />
             <meshStandardMaterial
               map={wallDiff}
               normalMap={wallNor}
-              normalScale={new THREE.Vector2(0.35, 0.35)}
+              normalScale={new THREE.Vector2(0.055, 0.055)}
               roughnessMap={wallRough}
-              roughness={0.86}
-              metalness={0.04}
-              color="#3a3d45"
-              envMapIntensity={0.45}
+              roughness={0.76}
+              metalness={0.03}
+              color="#302e2c"
+              envMapIntensity={0.55}
             />
           </mesh>
 
-          {/* Subtle architectural vertical bay reveals (luxury boutique panelling) */}
-          {[-3.65, -1.22, 1.22, 3.65].map((rx) => (
-            <mesh key={rx} position={[rx, 0.2, -0.805]}>
-              <boxGeometry args={[0.022, 12, 0.018]} />
-              <meshStandardMaterial color="#181a1f" roughness={0.65} metalness={0.35} />
+          {/* Architectural brushed champagne-bronze vertical bay inlays framing the 3 product alcoves */}
+          {[-3.04, -1.01, 1.01, 3.04].map((rx) => (
+            <mesh key={rx} position={[rx, 0.2, -0.808]}>
+              <boxGeometry args={[0.014, 12, 0.012]} />
+              <meshStandardMaterial color="#6e5c45" roughness={0.36} metalness={0.78} envMapIntensity={1.1} />
             </mesh>
           ))}
 
@@ -144,60 +144,69 @@ export function ShowroomEnvironment({
             </mesh>
           )}
 
-          {/* Sculpted bevelled honed Nero Marquina stone shelves with concealed cantilever mount & warm bronze reveal */}
+          {/* Sculpted bevelled honed limestone/travertine stone shelves with brushed bronze reveal & real warm under-shelf wash */}
           {slots.map((slot, idx) => (
             <group key={idx} position={[slot.position[0], slot.supportY, slot.position[2] - 0.14]}>
-              {/* Main bevelled honed stone shelf body — receives real shadows & subtle reflections */}
+              {/* Main bevelled honed stone shelf body — visibly sculpted stone with warm chamfered bevel */}
               <RoundedBox
-                args={[1.76, 0.072, 0.98]}
-                radius={0.014}
-                smoothness={4}
+                args={[1.54, 0.096, 0.94]}
+                radius={0.022}
+                smoothness={5}
                 castShadow
                 receiveShadow
               >
                 <meshStandardMaterial
                   map={stoneDiff}
                   normalMap={stoneNor}
-                  normalScale={new THREE.Vector2(0.22, 0.22)}
+                  normalScale={new THREE.Vector2(0.14, 0.14)}
                   roughnessMap={stoneRough}
-                  color="#262930"
-                  roughness={0.30}
-                  metalness={0.14}
-                  envMapIntensity={0.75}
+                  color="#54514b"
+                  roughness={0.36}
+                  metalness={0.08}
+                  envMapIntensity={0.95}
                 />
               </RoundedBox>
 
-              {/* Recessed brushed warm champagne-bronze front inlay trim */}
-              <mesh position={[0, -0.008, 0.486]}>
-                <boxGeometry args={[1.72, 0.014, 0.012]} />
+              {/* Brushed warm champagne-bronze architectural front reveal */}
+              <mesh position={[0, -0.012, 0.466]}>
+                <boxGeometry args={[1.50, 0.018, 0.014]} />
                 <meshStandardMaterial
-                  color="#c9ab7e"
+                  color="#d9ba8a"
                   metalness={0.88}
-                  roughness={0.26}
-                  envMapIntensity={1.2}
+                  roughness={0.24}
+                  envMapIntensity={1.3}
                 />
               </mesh>
 
-              {/* Subtle warm architectural LED under-shelf grazing strip (hidden flush underneath) */}
-              <mesh position={[0, -0.038, -0.18]}>
-                <boxGeometry args={[1.38, 0.008, 0.03]} />
+              {/* Visible warm architectural LED under-shelf linear diffuser */}
+              <mesh position={[0, -0.050, 0.12]}>
+                <boxGeometry args={[1.32, 0.012, 0.045]} />
                 <meshStandardMaterial
-                  color="#ffe9c7"
-                  emissive="#f3cb8f"
-                  emissiveIntensity={1.35}
+                  color="#fff0d4"
+                  emissive="#f6c982"
+                  emissiveIntensity={1.85}
                   toneMapped={false}
                 />
               </mesh>
 
-              {/* Soft ambient occlusion contact shadow grounding the product on the stone shelf */}
+              {/* Real warm under-shelf wall-wash point light grazing the smooth plaster wall beneath each shelf */}
+              <pointLight
+                position={[0, -0.18, -0.22]}
+                color="#ffcf8c"
+                intensity={2.4}
+                distance={2.6}
+                decay={2}
+              />
+
+              {/* Soft grounded contact shadow directly under the product on the stone shelf */}
               <ContactShadows
-                position={[0, 0.038, 0.14]}
-                opacity={0.62}
-                scale={1.85}
-                blur={1.85}
-                far={1.4}
+                position={[0, 0.050, 0.14]}
+                opacity={0.78}
+                scale={1.65}
+                blur={1.7}
+                far={1.3}
                 resolution={isLowTier ? 128 : 256}
-                color="#040507"
+                color="#050404"
                 frames={1}
               />
             </group>
