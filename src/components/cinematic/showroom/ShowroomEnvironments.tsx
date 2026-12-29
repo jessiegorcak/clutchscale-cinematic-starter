@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo } from "react";
-import { ContactShadows } from "@react-three/drei";
+import { ContactShadows, MeshReflectorMaterial } from "@react-three/drei";
 import type { ShowroomLayoutPreset } from "./types";
 import type { ProductSlotTransform } from "./layouts";
 import { createArchitecturalConcreteTextures } from "./ProceduralTextures";
@@ -50,6 +50,7 @@ export function ShowroomEnvironment({ layout, slots, isLowTier }: ShowroomEnviro
               roughnessMap={wallTex.roughnessMap}
               roughness={0.86}
               metalness={0.04}
+              color="#6b7078"
             />
           </mesh>
 
@@ -59,10 +60,26 @@ export function ShowroomEnvironment({ layout, slots, isLowTier }: ShowroomEnviro
             <meshStandardMaterial color="#1f2228" roughness={0.78} />
           </mesh>
 
-          {/* Concrete gallery floor */}
+          {/* Dark polished gallery floor with a subtle reflection */}
           <mesh position={[0, -2.15, 2.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[20, 14]} />
-            <meshStandardMaterial color="#23262c" roughness={0.62} metalness={0.08} />
+            {isLowTier ? (
+              <meshStandardMaterial color="#0d0f12" roughness={0.7} metalness={0.05} envMapIntensity={0.15} />
+            ) : (
+              <MeshReflectorMaterial
+                blur={[400, 120]}
+                resolution={1024}
+                mixBlur={1}
+                mixStrength={1.4}
+                roughness={0.72}
+                depthScale={1.1}
+                minDepthThreshold={0.4}
+                maxDepthThreshold={1.4}
+                color="#15171b"
+                metalness={0.45}
+                mirror={0.28}
+              />
+            )}
           </mesh>
 
           {/* Floating frosted glass shelves with brushed titanium wall brackets */}
@@ -72,18 +89,16 @@ export function ShowroomEnvironment({ layout, slots, isLowTier }: ShowroomEnviro
               <mesh castShadow receiveShadow>
                 <boxGeometry args={[1.68, 0.055, 0.92]} />
                 {isLowTier ? (
-                  <meshPhysicalMaterial
-                    color="#dbeafe"
-                    transparent
-                    opacity={0.34}
-                    roughness={0.14}
-                    metalness={0.1}
-                    clearcoat={1}
+                  <meshStandardMaterial
+                    color="#0c0e12"
+                    roughness={0.55}
+                    metalness={0.15}
+                    envMapIntensity={0.25}
                   />
                 ) : (
                   <meshPhysicalMaterial
-                    color="#e2e8f0"
-                    transmission={0.76}
+                    color="#1c2128"
+                    transmission={0.18}
                     thickness={0.42}
                     ior={1.52}
                     roughness={0.14}
@@ -95,10 +110,15 @@ export function ShowroomEnvironment({ layout, slots, isLowTier }: ShowroomEnviro
                   />
                 )}
               </mesh>
+              {/* Dark polished stone top */}
+              <mesh position={[0, 0.0295, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+                <planeGeometry args={[1.66, 0.9]} />
+                <meshBasicMaterial color="#101318" />
+              </mesh>
               {/* Crisp frosted front edge highlight */}
               <mesh position={[0, 0, 0.462]}>
                 <boxGeometry args={[1.68, 0.052, 0.008]} />
-                <meshStandardMaterial color="#cbd5e1" emissive="#94a3b8" emissiveIntensity={0.18} roughness={0.3} />
+                <meshStandardMaterial color="#3a414b" emissive="#64748b" emissiveIntensity={0.04} roughness={0.35} metalness={0.4} />
               </mesh>
               {/* Recessed brushed titanium wall brackets */}
               {[-0.56, 0.56].map((bx) => (
@@ -130,9 +150,9 @@ export function ShowroomEnvironment({ layout, slots, isLowTier }: ShowroomEnviro
             <meshStandardMaterial color="#181a1f" roughness={0.52} metalness={0.12} />
           </mesh>
           {slots.map((slot, idx) => (
-            <group key={idx} position={[slot.position[0], -1.06, slot.position[2]]}>
+            <group key={idx} position={[slot.position[0], (slot.surfaceY - 0.015 - 1.78) / 2, slot.position[2]]}>
               <mesh castShadow receiveShadow>
-                <boxGeometry args={[1.18, 1.44, 1.18]} />
+                <boxGeometry args={[1.18, Math.max(0.3, slot.surfaceY - 0.015 + 1.78), 1.18]} />
                 <meshStandardMaterial
                   map={wallTex.map}
                   roughness={0.82}
@@ -141,9 +161,9 @@ export function ShowroomEnvironment({ layout, slots, isLowTier }: ShowroomEnviro
                 />
               </mesh>
               {/* Top illuminated trim */}
-              <mesh position={[0, 0.725, 0]}>
+              <mesh position={[0, Math.max(0.3, slot.surfaceY - 0.015 + 1.78) / 2 + 0.005, 0]}>
                 <boxGeometry args={[1.2, 0.02, 1.2]} />
-                <meshStandardMaterial color="#e2e8f0" metalness={0.6} roughness={0.2} />
+                <meshStandardMaterial color="#15181d" metalness={0.35} roughness={0.32} envMapIntensity={0.4} />
               </mesh>
             </group>
           ))}
@@ -155,17 +175,17 @@ export function ShowroomEnvironment({ layout, slots, isLowTier }: ShowroomEnviro
         <group>
           <mesh position={[0, -0.56, 0]} receiveShadow>
             <cylinderGeometry args={[3.4, 3.6, 0.48, 64]} />
-            <meshStandardMaterial color="#14171d" roughness={0.32} metalness={0.55} />
+            <meshStandardMaterial color="#0e1116" roughness={0.42} metalness={0.3} envMapIntensity={0.45} />
           </mesh>
           {/* Glowing rim accent */}
           <mesh position={[0, -0.32, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[3.42, 0.024, 16, 72]} />
             <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.85} />
           </mesh>
-          {/* Central sculptural monolith */}
-          <mesh position={[0, 0.5, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.38, 0.44, 1.9, 32]} />
-            <meshStandardMaterial color="#20242c" metalness={0.75} roughness={0.25} />
+          {/* Low brushed centre inlay (kept low so it never hides a product) */}
+          <mesh position={[0, -0.315, 0]} receiveShadow>
+            <cylinderGeometry args={[0.62, 0.62, 0.012, 48]} />
+            <meshStandardMaterial color="#2a2f38" metalness={0.85} roughness={0.28} />
           </mesh>
           <mesh position={[0, -0.82, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[28, 28]} />

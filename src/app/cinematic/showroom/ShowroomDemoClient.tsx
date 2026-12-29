@@ -22,7 +22,20 @@ const ATELIER_VERON_CONFIG: SpatialShowroomConfig = {
       compareAtPrice: 480,
       description:
         "Engineered with a single-piece mono-knit upper, supercritical nitrogen midsole, and a split carbon-fiber midfoot chassis. Sculpted for weightless daily motion.",
-      proceduralModel: "sneaker",
+      glbUrl: "/cinematic/showroom/models/aero-01-runner.high.glb",
+      lodUrls: {
+        high: "/cinematic/showroom/models/aero-01-runner.high.glb",
+        medium: "/cinematic/showroom/models/aero-01-runner.medium.glb",
+        low: "/cinematic/showroom/models/aero-01-runner.low.glb",
+      },
+      modelRotation: [0, -Math.PI / 2 + 0.55, 0],
+      modelSize: 1.15,
+      materialVariants: {
+        "chalk-ti": "beach",
+        "obsidian-volt": "street",
+        "terracotta-bone": "midnight",
+      },
+      modelCredit: "Shoe model: MaterialsVariantsShoe by Shopify, CC BY 4.0, via Khronos glTF Sample Assets",
       specs: [
         { label: "Weight", value: "218g (US 9)" },
         { label: "Midsole", value: "Dual-Density PEBA" },
@@ -32,25 +45,25 @@ const ATELIER_VERON_CONFIG: SpatialShowroomConfig = {
       variants: [
         {
           id: "chalk-ti",
-          name: "Chalk / Titanium",
-          colorHex: "#d6d3cd",
+          name: "Blush / Chalk",
+          colorHex: "#d8b4b0",
           accentHex: "#94a3b8",
           finish: "suede",
           sizes: ["US 7", "US 8", "US 9", "US 10", "US 11", "US 12"],
         },
         {
           id: "obsidian-volt",
-          name: "Obsidian / Volt",
+          name: "Obsidian / Coral",
           colorHex: "#1c1f26",
-          accentHex: "#a3e635",
+          accentHex: "#fb7185",
           finish: "matte",
           priceDelta: 20,
           sizes: ["US 7", "US 8", "US 9", "US 10", "US 11", "US 12"],
         },
         {
           id: "terracotta-bone",
-          name: "Terracotta / Bone",
-          colorHex: "#b4533c",
+          name: "Teal / Sand",
+          colorHex: "#0f766e",
           accentHex: "#f59e0b",
           finish: "suede",
           sizes: ["US 8", "US 9", "US 10", "US 11", "US 12"],
@@ -67,7 +80,26 @@ const ATELIER_VERON_CONFIG: SpatialShowroomConfig = {
       price: 1890,
       description:
         "CNC-milled from a solid billet of Grade-5 titanium with a domed anti-reflective sapphire crystal, obsidian galvanic dial, and 72-hour automatic column-wheel caliber.",
-      proceduralModel: "chronograph",
+      glbUrl: "/cinematic/showroom/models/chrono-04-monolith.high.glb",
+      lodUrls: {
+        high: "/cinematic/showroom/models/chrono-04-monolith.high.glb",
+        medium: "/cinematic/showroom/models/chrono-04-monolith.medium.glb",
+        low: "/cinematic/showroom/models/chrono-04-monolith.low.glb",
+      },
+      modelRotation: [0, 0, 0],
+      modelSize: 1.05,
+      variantMaterials: {
+        "stealth-dlc": {
+          Steel_Brushed: { color: "#2a2c31", roughness: 0.42 },
+          Steel_Polish: { color: "#3a3d44", roughness: 0.2 },
+          Dial_Chrono: { tintTexture: "#6b7280" },
+        },
+        "warm-bronze": {
+          Steel_Brushed: { color: "#b08d57", roughness: 0.34 },
+          Steel_Polish: { color: "#c9a36a", roughness: 0.16 },
+        },
+      },
+      modelCredit: "Watch model: Chronograph Watch by vinish.dev, CC BY 4.0",
       specs: [
         { label: "Case", value: "40.5mm Grade-5 Ti" },
         { label: "Crystal", value: "Domed Sapphire" },
@@ -113,7 +145,31 @@ const ATELIER_VERON_CONFIG: SpatialShowroomConfig = {
       price: 890,
       description:
         "Bead-blasted aluminum yokes paired with 50mm ultra-thin planar magnetic drivers and memory-foam lambskin earcups. Tuned for spatial studio precision.",
-      proceduralModel: "acoustic-headphone",
+      glbUrl: "/cinematic/showroom/models/forma-09-acoustic.high.glb",
+      lodUrls: {
+        high: "/cinematic/showroom/models/forma-09-acoustic.high.glb",
+        medium: "/cinematic/showroom/models/forma-09-acoustic.medium.glb",
+        low: "/cinematic/showroom/models/forma-09-acoustic.low.glb",
+      },
+      modelRotation: [0, 0.45, 0],
+      modelSize: 1.0,
+      variantMaterials: {
+        "midnight-matte": {
+          Bronze: { color: "#1b1d22", roughness: 0.55, metalness: 0.4 },
+          Silver: { color: "#23262c", roughness: 0.6, metalness: 0.3 },
+          Steel: { color: "#15171b", roughness: 0.6 },
+          Walnut: { tintTexture: "#3b3f47" },
+          Leather_Tan: { tintTexture: "#2a2d33" },
+          Mesh_Gold: { color: "#4b5563" },
+        },
+        sandstone: {
+          Bronze: { color: "#c2b29f", roughness: 0.35 },
+          Silver: { color: "#d6cabb", roughness: 0.3 },
+          Walnut: { tintTexture: "#d8c7b0" },
+          Leather_Tan: { tintTexture: "#d9c7ae" },
+        },
+      },
+      modelCredit: "Headphones model: Studio Headphones by vinish.dev, CC BY 4.0",
       specs: [
         { label: "Drivers", value: "50mm Planar Mag" },
         { label: "Chassis", value: "6061 Aluminum" },

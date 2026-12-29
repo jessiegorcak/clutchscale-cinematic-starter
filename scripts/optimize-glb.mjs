@@ -18,11 +18,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
-import { dedup, prune, weld, quantize, simplify, meshopt } from "@gltf-transform/functions";
+import { dedup, prune, weld, quantize, simplify, meshopt, textureCompress } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 
 function parseArgs(argv) {
-  const args = { input: "", out: "", slug: "", lods: false, validateOnly: false, maxTrisWarn: 100000 };
+  const args = { input: "", out: "", slug: "", lods: false, validateOnly: false, maxTrisWarn: 100000, webp: false, textureSize: 2048, quality: 86, dropNodes: [] };
   for (let i = 2; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--input" || a === "-i") args.input = argv[++i] || "";
@@ -30,9 +30,13 @@ function parseArgs(argv) {
     else if (a === "--slug" || a === "-s") args.slug = argv[++i] || "";
     else if (a === "--lods") args.lods = true;
     else if (a === "--validate-only") args.validateOnly = true;
+    else if (a === "--webp") args.webp = true;
+    else if (a === "--texture-size") args.textureSize = Number(argv[++i]) || 2048;
+    else if (a === "--quality") args.quality = Number(argv[++i]) || 86;
+    else if (a === "--drop-node") args.dropNodes.push(argv[++i] || "");
     else if (a === "--help" || a === "-h") {
       console.log(
-        "Usage: node scripts/optimize-glb.mjs --input <file.glb> [--out <dir>] [--slug <name>] [--lods] [--validate-only]"
+        "Usage: node scripts/optimize-glb.mjs --input <file.glb> [--out <dir>] [--slug <name>] [--lods] [--validate-only] [--webp] [--texture-size <px>] [--quality <1-100>] [--drop-node <name>]"
       );
       process.exit(0);
     }
@@ -66,6 +70,22 @@ function inspectDocument(doc) {
     textures: textures.length,
     triangles,
   };
+}
+
+async function preprocess(doc, args, textureSize) {
+  // Optional: remove named nodes (e.g. dangling cables, brand plates) before optimization.
+  if (args.dropNodes.length) {
+    for (const node of doc.getRoot().listNodes()) {
+      if (args.dropNodes.includes(node.getName())) node.dispose();
+    }
+    await doc.transform(prune());
+  }
+  if (args.webp) {
+    const sharp = (await import("sharp")).default;
+    await doc.transform(
+      textureCompress({ encoder: sharp, targetFormat: "webp", resize: [textureSize, textureSize], quality: args.quality })
+    );
+  }
 }
 
 async function main() {
@@ -116,6 +136,7 @@ async function main() {
     quantize(),
     meshopt({ encoder: MeshoptEncoder, level: "medium" })
   );
+  await preprocess(doc, args, args.textureSize);
 
   const highName = args.lods ? `${slug}.high.glb` : `${slug}.optimized.glb`;
   const highPath = path.join(outDir, highName);
@@ -138,6 +159,7 @@ async function main() {
       quantize(),
       meshopt({ encoder: MeshoptEncoder, level: "medium" })
     );
+    await preprocess(medDoc, args, Math.min(args.textureSize, 2048));
     const medName = `${slug}.medium.glb`;
     const medPath = path.join(outDir, medName);
     await io.write(medPath, medDoc);
@@ -153,6 +175,7 @@ async function main() {
       quantize(),
       meshopt({ encoder: MeshoptEncoder, level: "medium" })
     );
+    await preprocess(lowDoc, args, Math.min(args.textureSize, 1024));
     const lowName = `${slug}.low.glb`;
     const lowPath = path.join(outDir, lowName);
     await io.write(lowPath, lowDoc);

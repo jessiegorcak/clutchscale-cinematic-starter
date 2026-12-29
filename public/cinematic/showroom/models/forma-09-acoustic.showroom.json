@@ -1,0 +1,38 @@
+{
+  "slug": "forma-09-acoustic",
+  "generatedAt": "2026-12-29T12:59:49.677Z",
+  "sourceBytes": 1140680,
+  "sourceStats": {
+    "meshes": 4,
+    "primitives": 32,
+    "materials": 17,
+    "textures": 9,
+    "triangles": 34132
+  },
+  "outputs": {
+    "high": {
+      "file": "forma-09-acoustic.high.glb",
+      "bytes": 416748,
+      "triangles": 28532
+    },
+    "medium": {
+      "file": "forma-09-acoustic.medium.glb",
+      "bytes": 310032,
+      "triangles": 15406
+    },
+    "low": {
+      "file": "forma-09-acoustic.low.glb",
+      "bytes": 228708,
+      "triangles": 7444
+    }
+  },
+  "warnings": [],
+  "showroomSnippet": {
+    "glbUrl": "/cinematic/showroom/models/forma-09-acoustic.high.glb",
+    "lodUrls": {
+      "high": "/cinematic/showroom/models/forma-09-acoustic.high.glb",
+      "medium": "/cinematic/showroom/models/forma-09-acoustic.medium.glb",
+      "low": "/cinematic/showroom/models/forma-09-acoustic.low.glb"
+    }
+  }
+}

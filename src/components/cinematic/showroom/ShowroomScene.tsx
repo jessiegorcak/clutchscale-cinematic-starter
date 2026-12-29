@@ -3,18 +3,25 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Environment, Html, Lightformer, OrbitControls, PerformanceMonitor } from "@react-three/drei";
+import { ContactShadows, Environment, Html, OrbitControls, PerformanceMonitor } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import gsap from "gsap";
 import type { ShowroomLayoutPreset, ShowroomProduct, ShowroomVariant } from "./types";
 import {
   computeOverlaySide,
+  getInspectCamera,
   getOverviewCamera,
   getProductSlotTransform,
+  stackSlotsForPortrait,
   type ProductSlotTransform,
 } from "./layouts";
 import { ShowroomEnvironment } from "./ShowroomEnvironments";
-import { ShowroomProductModel } from "./ProceduralModels";
+import { GlbProductModel, preloadShowroomModels } from "./GlbProductModel";
+
+export const SHOWROOM_HDRI = {
+  dark: "/cinematic/showroom/hdri/studio-dark.hdr",
+  warm: "/cinematic/showroom/hdri/studio-warm.hdr",
+};
 
 export interface ShowroomSceneProps {
   products: ShowroomProduct[];
@@ -28,6 +35,7 @@ export interface ShowroomSceneProps {
   onHover: (id: string | null) => void;
   onSelect: (id: string, overlaySide: "left" | "right") => void;
   onInspectOrbitReady?: (ready: boolean) => void;
+  overlaySide?: "left" | "right";
 }
 
 function formatPrice(amount: number, currency: string) {
@@ -66,6 +74,8 @@ function ProductStageItem({
   onSelect,
 }: ProductStageItemProps) {
   const groupRef = useRef<THREE.Group>(null);
+  // GLB products are normalized with their base at local y=0, so stand them on the support surface.
+  const baseY = product.glbUrl ? slot.surfaceY : slot.position[1];
   const spotRef = useRef<THREE.SpotLight>(null);
   const targetObj = useMemo(() => new THREE.Object3D(), []);
   const { camera } = useThree();
@@ -79,13 +89,13 @@ function ProductStageItem({
 
     // Smooth spotlight intensity: bright dramatic gallery beam on hover or inspect
     if (spotRef.current) {
-      const desiredIntensity = isSelected ? 42 : isHovered ? 38 : hasSelection ? 2 : 7;
+      const desiredIntensity = isSelected ? 4.5 : isHovered ? 8 : hasSelection ? 2 : 6;
       spotRef.current.intensity = THREE.MathUtils.lerp(spotRef.current.intensity, desiredIntensity, dt * 6);
     }
 
     // Smooth product lift & subtle turntable on hover
     if (groupRef.current) {
-      const targetY = slot.position[1] + (isHovered && !isSelected && !reducedMotion ? 0.09 : 0);
+      const targetY = baseY + (isHovered && !isSelected && !reducedMotion ? 0.09 : 0);
       groupRef.current.position.y = THREE.MathUtils.lerp(groupRef.current.position.y, targetY, dt * 7);
 
       if (isHovered && !isSelected && !reducedMotion) {
@@ -115,6 +125,17 @@ function ProductStageItem({
   return (
     <group>
       <primitive object={targetObj} />
+      {/* Tight contact shadow grounding the product on its shelf / plinth */}
+      <ContactShadows
+        position={[slot.position[0], (product.glbUrl ? slot.surfaceY : slot.supportY) + 0.004, slot.position[2]]}
+        opacity={hasSelection && !isSelected ? 0.4 : 0.9}
+        scale={Math.max(1.4, (product.modelSize ?? 1) * 1.9)}
+        blur={1.35}
+        far={Math.max(0.6, (product.modelSize ?? 1) * 0.9)}
+        resolution={isLowTier ? 256 : 512}
+        color="#000000"
+        frames={Infinity}
+      />
       <spotLight
         ref={spotRef}
         position={slot.spotlightPos}
@@ -132,7 +153,7 @@ function ProductStageItem({
 
       <group
         ref={groupRef}
-        position={slot.position}
+        position={[slot.position[0], baseY, slot.position[2]]}
         rotation={slot.rotation}
         onPointerOver={(e) => {
           e.stopPropagation();
@@ -150,7 +171,7 @@ function ProductStageItem({
         }}
         onClick={handleClick}
       >
-        <ShowroomProductModel product={product} variant={variant} isLowTier={isLowTier} />
+        <GlbProductModel product={product} variant={variant} isLowTier={isLowTier} />
 
         {/* Architectural wall label that fades in on hover when browsing */}
         {!hasSelection && (
@@ -186,6 +207,8 @@ function ProductStageItem({
 interface CameraRigProps {
   layout: ShowroomLayoutPreset;
   selectedSlot: ProductSlotTransform | null;
+  selectedProduct: ShowroomProduct | null;
+  overlaySide: "left" | "right";
   isMobile: boolean;
   reducedMotion: boolean;
   onOrbitReady?: (ready: boolean) => void;
@@ -194,17 +217,23 @@ interface CameraRigProps {
 function CameraChoreographyRig({
   layout,
   selectedSlot,
+  selectedProduct,
+  overlaySide,
   isMobile,
   reducedMotion,
   onOrbitReady,
 }: CameraRigProps) {
-  const { camera } = useThree();
+  const { camera, size } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const lookAtRef = useRef(new THREE.Vector3(0, 0.15, 0));
   const isAnimatingRef = useRef(false);
   const [orbitEnabled, setOrbitEnabled] = useState(false);
 
-  const overview = useMemo(() => getOverviewCamera(layout, isMobile), [layout, isMobile]);
+  const viewportAspect = size.width / Math.max(1, size.height);
+  const overview = useMemo(
+    () => getOverviewCamera(layout, isMobile, viewportAspect),
+    [layout, isMobile, viewportAspect]
+  );
 
   useEffect(() => {
     const duration = reducedMotion ? 0.01 : 0.95;
@@ -216,13 +245,26 @@ function CameraChoreographyRig({
       setOrbitEnabled(false);
       onOrbitReady?.(false);
 
-      const [cx, cy, cz] = selectedSlot.inspectCameraPos;
-      const [tx, ty, tz] = selectedSlot.inspectTarget;
+      const persp = camera as THREE.PerspectiveCamera;
+      const shot = getInspectCamera(selectedSlot, selectedProduct?.modelSize ?? 1, {
+        isMobile,
+        aspect: size.width / Math.max(1, size.height),
+        fovDeg: persp.fov,
+        panelSide: overlaySide,
+      });
+      const [cx, cy, cz] = selectedProduct?.glbUrl ? shot.position : selectedSlot.inspectCameraPos;
+      const [tx, ty, tz] = selectedProduct?.glbUrl ? shot.target : selectedSlot.inspectTarget;
+
+      const readyTimer = window.setTimeout(() => {
+        isAnimatingRef.current = false;
+        setOrbitEnabled(true);
+        onOrbitReady?.(true);
+      }, (duration + 0.6) * 1000);
 
       gsap.to(camera.position, {
         x: cx,
         y: cy,
-        z: isMobile ? cz + 0.75 : cz,
+        z: cz,
         duration,
         ease: "power3.inOut",
       });
@@ -233,6 +275,7 @@ function CameraChoreographyRig({
         duration,
         ease: "power3.inOut",
         onComplete: () => {
+          window.clearTimeout(readyTimer);
           isAnimatingRef.current = false;
           if (controlsRef.current) {
             controlsRef.current.target.copy(lookAtRef.current);
@@ -242,6 +285,7 @@ function CameraChoreographyRig({
           onOrbitReady?.(true);
         },
       });
+      return () => window.clearTimeout(readyTimer);
     } else {
       isAnimatingRef.current = true;
       setOrbitEnabled(false);
@@ -268,7 +312,7 @@ function CameraChoreographyRig({
         },
       });
     }
-  }, [selectedSlot, overview, camera, isMobile, reducedMotion, onOrbitReady]);
+  }, [selectedSlot, selectedProduct, overlaySide, overview, camera, size.width, size.height, isMobile, reducedMotion, onOrbitReady]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -312,16 +356,30 @@ export function ShowroomScene(props: ShowroomSceneProps) {
     onHover,
     onSelect,
     onInspectOrbitReady,
+    overlaySide = "right",
   } = props;
 
   const [dpr, setDpr] = useState<[number, number]>(isMobile ? [1, 1.35] : [1, 1.8]);
   const [degraded, setDegraded] = useState(false);
 
   const isLowTier = isMobile || degraded;
-  const overview = useMemo(() => getOverviewCamera(layout, isMobile), [layout, isMobile]);
+  const [viewportAspect, setViewportAspect] = useState(16 / 9);
+  useEffect(() => {
+    const update = () => setViewportAspect(window.innerWidth / Math.max(1, window.innerHeight));
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+  const overview = useMemo(
+    () => getOverviewCamera(layout, isMobile, viewportAspect),
+    [layout, isMobile, viewportAspect]
+  );
   const slots = useMemo(
-    () => products.map((_, i) => getProductSlotTransform(layout, i, products.length)),
-    [products, layout]
+    () => {
+      const base = products.map((_, i) => getProductSlotTransform(layout, i, products.length));
+      return isMobile && viewportAspect < 1 ? stackSlotsForPortrait(base, layout) : base;
+    },
+    [products, layout, isMobile, viewportAspect]
   );
 
   const selectedIndex = selectedId ? products.findIndex((p) => p.id === selectedId) : -1;
@@ -341,7 +399,7 @@ export function ShowroomScene(props: ShowroomSceneProps) {
       className="h-full w-full touch-none"
     >
       <color attach="background" args={[bgHex]} />
-      <fog attach="fog" args={[bgHex, 9, 22]} />
+      <fog attach="fog" args={[bgHex, isMobile && viewportAspect < 1 ? 16 : 9, isMobile && viewportAspect < 1 ? 34 : 22]} />
 
       <PerformanceMonitor
         onDecline={() => {
@@ -357,40 +415,25 @@ export function ShowroomScene(props: ShowroomSceneProps) {
       />
 
       {/* Base architectural fill lighting */}
-      <ambientLight intensity={layout === "furniture-room" ? 0.55 : 0.34} />
+      <ambientLight intensity={layout === "furniture-room" ? 0.25 : 0.12} />
       <directionalLight
         position={[3.5, 5.5, 4.5]}
-        intensity={layout === "furniture-room" ? 1.15 : 0.72}
+        intensity={layout === "furniture-room" ? 0.9 : 0.85}
         color={layout === "furniture-room" ? "#fff7ed" : "#e2e8f0"}
       />
 
-      {/* Procedural studio softbox IBL (zero network HDRI fetch) */}
-      <Environment resolution={256}>
-        <Lightformer
-          form="rect"
-          intensity={2.4}
-          position={[0, 5, 2]}
-          rotation={[Math.PI / 2, 0, 0]}
-          scale={[10, 3, 1]}
-          color="#f8fafc"
-        />
-        <Lightformer
-          form="rect"
-          intensity={1.5}
-          position={[-5, 2, 3]}
-          rotation={[0, Math.PI / 3, 0]}
-          scale={[4, 5, 1]}
-          color="#e0f2fe"
-        />
-        <Lightformer
-          form="rect"
-          intensity={1.4}
-          position={[5, 2, 3]}
-          rotation={[0, -Math.PI / 3, 0]}
-          scale={[4, 5, 1]}
-          color="#fef3c7"
-        />
-      </Environment>
+      {/* HDRI studio lighting (Poly Haven CC0), self-hosted. Background stays the designed set. */}
+      <Environment
+        files={layout === "furniture-room" ? SHOWROOM_HDRI.warm : SHOWROOM_HDRI.dark}
+        environmentIntensity={layout === "furniture-room" ? 0.9 : 1.15}
+        environmentRotation={[0, Math.PI * 0.15, 0]}
+      />
+      {/* Key + rim lights for product-shot definition */}
+      <directionalLight
+        position={[-4, 3.2, 2.5]}
+        intensity={layout === "furniture-room" ? 0.35 : 0.55}
+        color="#dbeafe"
+      />
 
       <ShowroomEnvironment layout={layout} slots={slots} isLowTier={isLowTier} />
 
@@ -422,6 +465,8 @@ export function ShowroomScene(props: ShowroomSceneProps) {
       <CameraChoreographyRig
         layout={layout}
         selectedSlot={selectedSlot}
+        selectedProduct={selectedIndex >= 0 ? products[selectedIndex] : null}
+        overlaySide={overlaySide}
         isMobile={isMobile}
         reducedMotion={reducedMotion}
         onOrbitReady={onInspectOrbitReady}

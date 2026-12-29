@@ -103,6 +103,13 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
       setLayout(paramLayout);
     }
     const paramProduct = params.get("product");
+    const paramVariant = params.get("variant");
+    if (paramProduct && paramVariant) {
+      const prod = config.products.find((p) => p.slug === paramProduct || p.id === paramProduct);
+      if (prod && prod.variants.some((v) => v.id === paramVariant)) {
+        setSelectedVariants((prev) => ({ ...prev, [prod.id]: paramVariant }));
+      }
+    }
     if (paramProduct) {
       const idx = config.products.findIndex((p) => p.slug === paramProduct || p.id === paramProduct);
       if (idx >= 0) {
@@ -129,13 +136,23 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
     } else {
       url.searchParams.delete("product");
     }
+    if (selectedProduct) {
+      const vId = selectedVariants[selectedProduct.id] || selectedProduct.variants[0]?.id;
+      if (vId && vId !== selectedProduct.variants[0]?.id) {
+        url.searchParams.set("variant", vId);
+      } else {
+        url.searchParams.delete("variant");
+      }
+    } else {
+      url.searchParams.delete("variant");
+    }
     if (layout !== (config.defaultLayout || "wall-shelves")) {
       url.searchParams.set("layout", layout);
     } else {
       url.searchParams.delete("layout");
     }
     window.history.replaceState({}, "", url.toString());
-  }, [selectedId, layout, config.products, config.defaultLayout]);
+  }, [selectedId, layout, config.products, config.defaultLayout, selectedVariants]);
 
   const selectedProduct = useMemo(
     () => config.products.find((p) => p.id === selectedId) || null,
@@ -456,6 +473,7 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
             hoveredId={hoveredId}
             selectedId={selectedId}
             selectedVariants={selectedVariants}
+            overlaySide={overlaySide}
             isMobile={isMobile}
             reducedMotion={reducedMotion}
             onHover={setHoveredId}
@@ -479,7 +497,7 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
           data-testid="inspect-panel"
           data-side={overlaySide}
           aria-label={`${selectedProduct.name} product details`}
-          className={`fixed bottom-4 top-20 z-30 flex w-[calc(100%-2rem)] max-w-md flex-col justify-between overflow-y-auto rounded-2xl border border-white/15 bg-zinc-950/82 p-6 backdrop-blur-xl shadow-2xl transition-all duration-300 md:bottom-8 md:top-24 ${
+          className={`fixed inset-x-3 bottom-3 top-auto z-30 flex max-h-[50vh] w-auto max-w-none flex-col justify-between overflow-y-auto rounded-2xl border border-white/15 bg-zinc-950/82 p-5 backdrop-blur-xl shadow-2xl transition-all duration-300 md:inset-x-auto md:bottom-8 md:top-24 md:max-h-none md:w-[calc(100%-2rem)] md:max-w-md md:p-6 ${
             overlaySide === "right" ? "right-4 md:right-8" : "left-4 md:left-8"
           }`}
         >
@@ -528,7 +546,7 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
             <div className="mt-5">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="uppercase tracking-[0.18em] text-zinc-400">Finish / Colorway</span>
-                <span className="font-medium text-white">{activeVariant.name}</span>
+                <span className="font-medium text-white" data-testid="active-variant-label">{activeVariant.name}</span>
               </div>
               <div className="mt-2.5 flex flex-wrap gap-2.5">
                 {selectedProduct.variants.map((v) => {
@@ -541,9 +559,12 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
                         setSelectedVariants((prev) => ({ ...prev, [selectedProduct.id]: v.id }));
                         setAnnouncement(`Changed finish to ${v.name}.`);
                       }}
+                      aria-pressed={active}
+                      data-variant-id={v.id}
+                      data-selected={active ? "true" : "false"}
                       className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition ${
                         active
-                          ? "border-white bg-white/15 text-white"
+                          ? "border-white bg-white font-semibold text-zinc-950 shadow-[0_0_0_2px_rgba(255,255,255,0.35)]"
                           : "border-white/15 bg-white/5 text-zinc-300 hover:border-white/35"
                       }`}
                     >
@@ -631,6 +652,11 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
               </span>
               <span>Esc to exit</span>
             </div>
+            {selectedProduct.modelCredit && (
+              <p className="text-[10px] leading-snug text-zinc-500" data-testid="model-credit">
+                {selectedProduct.modelCredit}. Studio lighting: Poly Haven HDRIs (CC0).
+              </p>
+            )}
           </div>
         </aside>
       )}

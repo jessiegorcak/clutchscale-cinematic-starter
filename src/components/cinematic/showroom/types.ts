@@ -53,6 +53,22 @@ export interface ShowroomProduct {
   variants: ShowroomVariant[];
   scale?: number;
   rotationOffset?: [number, number, number];
+  /** Euler rotation (radians) applied to the GLB so it faces the camera and stands upright. */
+  modelRotation?: [number, number, number];
+  /** Largest dimension of the normalized model, in scene units (default 1.0). */
+  modelSize?: number;
+  /** Maps product variant id -> KHR_materials_variants variant name inside the GLB. */
+  materialVariants?: Record<string, string>;
+  /**
+   * Per-variant material overrides keyed by glTF material name, for models without
+   * KHR_materials_variants. `tintTexture` multiplies an authored base-colour texture.
+   */
+  variantMaterials?: Record<
+    string,
+    Record<string, { color?: string; tintTexture?: string; roughness?: number; metalness?: number }>
+  >;
+  /** Attribution line for the 3D asset (shown in the demo credits). */
+  modelCredit?: string;
 }
 
 export interface ShowroomCartItem {

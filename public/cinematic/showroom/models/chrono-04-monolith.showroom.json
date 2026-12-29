@@ -1,0 +1,38 @@
+{
+  "slug": "chrono-04-monolith",
+  "generatedAt": "2026-12-29T12:59:49.123Z",
+  "sourceBytes": 857812,
+  "sourceStats": {
+    "meshes": 10,
+    "primitives": 19,
+    "materials": 10,
+    "textures": 5,
+    "triangles": 12004
+  },
+  "outputs": {
+    "high": {
+      "file": "chrono-04-monolith.high.glb",
+      "bytes": 387156,
+      "triangles": 11448
+    },
+    "medium": {
+      "file": "chrono-04-monolith.medium.glb",
+      "bytes": 355508,
+      "triangles": 7944
+    },
+    "low": {
+      "file": "chrono-04-monolith.low.glb",
+      "bytes": 337384,
+      "triangles": 6222
+    }
+  },
+  "warnings": [],
+  "showroomSnippet": {
+    "glbUrl": "/cinematic/showroom/models/chrono-04-monolith.high.glb",
+    "lodUrls": {
+      "high": "/cinematic/showroom/models/chrono-04-monolith.high.glb",
+      "medium": "/cinematic/showroom/models/chrono-04-monolith.medium.glb",
+      "low": "/cinematic/showroom/models/chrono-04-monolith.low.glb"
+    }
+  }
+}

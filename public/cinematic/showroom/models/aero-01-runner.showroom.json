@@ -1,0 +1,38 @@
+{
+  "slug": "aero-01-runner",
+  "generatedAt": "2026-12-29T12:59:48.418Z",
+  "sourceBytes": 7833592,
+  "sourceStats": {
+    "meshes": 1,
+    "primitives": 1,
+    "materials": 3,
+    "textures": 5,
+    "triangles": 22700
+  },
+  "outputs": {
+    "high": {
+      "file": "aero-01-runner.high.glb",
+      "bytes": 2860632,
+      "triangles": 22700
+    },
+    "medium": {
+      "file": "aero-01-runner.medium.glb",
+      "bytes": 2774956,
+      "triangles": 11349
+    },
+    "low": {
+      "file": "aero-01-runner.low.glb",
+      "bytes": 716808,
+      "triangles": 4540
+    }
+  },
+  "warnings": [],
+  "showroomSnippet": {
+    "glbUrl": "/cinematic/showroom/models/aero-01-runner.high.glb",
+    "lodUrls": {
+      "high": "/cinematic/showroom/models/aero-01-runner.high.glb",
+      "medium": "/cinematic/showroom/models/aero-01-runner.medium.glb",
+      "low": "/cinematic/showroom/models/aero-01-runner.low.glb"
+    }
+  }
+}
