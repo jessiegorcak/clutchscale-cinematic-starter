@@ -23,11 +23,11 @@ export interface CinematicPostFXProps {
 
 export function CinematicPostFX({
   enabled = true,
-  bloomIntensity = 0.58,
-  bloomThreshold = 0.76,
-  chromaticOffset = 0.00055,
-  noiseOpacity = 0.022,
-  vignetteDarkness = 0.58,
+  bloomIntensity = 0.48,
+  bloomThreshold = 0.80,
+  chromaticOffset = 0.00045,
+  noiseOpacity = 0.032,
+  vignetteDarkness = 0.60,
 }: CinematicPostFXProps) {
   const offsetVec = useMemo(
     () => new THREE.Vector2(chromaticOffset, chromaticOffset * 0.6),
@@ -42,16 +42,16 @@ export function CinematicPostFX({
         mipmapBlur
         intensity={bloomIntensity}
         luminanceThreshold={bloomThreshold}
-        luminanceSmoothing={0.38}
-        radius={0.62}
+        luminanceSmoothing={0.36}
+        radius={0.58}
       />
       <ChromaticAberration
         offset={offsetVec}
         radialModulation
-        modulationOffset={0.42}
+        modulationOffset={0.44}
       />
       <Noise opacity={noiseOpacity} blendFunction={BlendFunction.SOFT_LIGHT} />
-      <Vignette eskil={false} offset={0.26} darkness={vignetteDarkness} />
+      <Vignette eskil={false} offset={0.25} darkness={vignetteDarkness} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
     </EffectComposer>
   );

@@ -455,6 +455,56 @@ function createFigure8Curve(): THREE.CatmullRomCurve3 {
   return new THREE.CatmullRomCurve3(pts, true, "catmullrom", 0.5);
 }
 
+
+function createHelicalRibbonCurve(
+  baseCurve: THREE.CatmullRomCurve3,
+  radiusOffset: number,
+  twists: number,
+  phase: number,
+  segments = 240
+): THREE.CatmullRomCurve3 {
+  const frames = baseCurve.computeFrenetFrames(segments, true);
+  const pts: THREE.Vector3[] = [];
+  for (let i = 0; i < segments; i++) {
+    const u = i / segments;
+    const p = baseCurve.getPointAt(u);
+    const angle = u * Math.PI * 2 * twists + phase;
+    const normal = frames.normals[i];
+    const binormal = frames.binormals[i];
+    const offset = new THREE.Vector3()
+      .addScaledVector(normal, Math.cos(angle) * radiusOffset)
+      .addScaledVector(binormal, Math.sin(angle) * radiusOffset);
+    pts.push(p.add(offset));
+  }
+  return new THREE.CatmullRomCurve3(pts, true, "catmullrom", 0.5);
+}
+
+const LOOP_SHEEN_VERT = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewPos;
+  void main() {
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vNormal = normalize(normalMatrix * normal);
+    vViewPos = -mvPos.xyz;
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const LOOP_SHEEN_FRAG = /* glsl */ `
+  precision highp float;
+  varying vec3 vNormal;
+  varying vec3 vViewPos;
+  uniform vec3 uGoldColor;
+  uniform float uOpacity;
+  void main() {
+    vec3 N = normalize(vNormal);
+    vec3 V = normalize(vViewPos);
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+    vec3 col = mix(vec3(0.45, 0.58, 0.84), uGoldColor, 0.78);
+    gl_FragColor = vec4(col * 1.15, fresnel * uOpacity);
+  }
+`;
+
 export function ParticleMorph({
   scrollProgressRef,
   count = 56000,
@@ -469,8 +519,9 @@ export function ParticleMorph({
   const matRef = useRef<THREE.ShaderMaterial>(null);
   const wireGroupRef = useRef<THREE.Group>(null);
   const solidMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
-  const wireMatRef = useRef<THREE.MeshStandardMaterial>(null);
-  const innerMatRef = useRef<THREE.MeshBasicMaterial>(null);
+  const ribbonAMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
+  const ribbonBMatRef = useRef<THREE.MeshPhysicalMaterial>(null);
+  const sheenMatRef = useRef<THREE.ShaderMaterial>(null);
 
   const actualCount = Math.max(8000, Math.round(count * Math.max(0.25, Math.min(1, particleScale))));
 
@@ -496,18 +547,31 @@ export function ParticleMorph({
 
   const tubeGeometries = useMemo(() => {
     const curve = createFigure8Curve();
-    const coreShell = new THREE.TubeGeometry(curve, 220, 0.165, 24, true);
-    const outerWire = new THREE.TubeGeometry(curve, 180, 0.235, 16, true);
-    const innerFilament = new THREE.TubeGeometry(curve, 220, 0.015, 12, true);
-    return { coreShell, outerWire, innerFilament };
+    const coreShell = new THREE.TubeGeometry(curve, 280, 0.195, 36, true);
+    const helixA = createHelicalRibbonCurve(curve, 0.215, 6, 0, 240);
+    const helixB = createHelicalRibbonCurve(curve, 0.215, 6, Math.PI, 240);
+    const ribbonA = new THREE.TubeGeometry(helixA, 280, 0.021, 14, true);
+    const ribbonB = new THREE.TubeGeometry(helixB, 280, 0.016, 14, true);
+    const sheenShell = new THREE.TubeGeometry(curve, 240, 0.228, 28, true);
+    return { coreShell, ribbonA, ribbonB, sheenShell };
   }, []);
+
+  const sheenUniforms = useMemo(
+    () => ({
+      uGoldColor: { value: new THREE.Color(palette?.goldPrimary ?? "#e6c37a") },
+      uOpacity: { value: 0.55 },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
 
   useEffect(() => {
     return () => {
       geometry.dispose();
       tubeGeometries.coreShell.dispose();
-      tubeGeometries.outerWire.dispose();
-      tubeGeometries.innerFilament.dispose();
+      tubeGeometries.ribbonA.dispose();
+      tubeGeometries.ribbonB.dispose();
+      tubeGeometries.sheenShell.dispose();
     };
   }, [geometry, tubeGeometries]);
 
@@ -552,59 +616,72 @@ export function ParticleMorph({
       const expand = 1 + (1 - openFade) * 0.42 * (s < 0.5 ? 1 : 0);
       wireGroupRef.current.scale.setScalar(expand);
 
-      if (solidMatRef.current) solidMatRef.current.opacity = vis * 0.42;
-      if (wireMatRef.current) wireMatRef.current.opacity = vis * 0.46;
-      if (innerMatRef.current) innerMatRef.current.opacity = vis * 0.58;
+      if (solidMatRef.current) solidMatRef.current.opacity = vis * 0.94;
+      if (ribbonAMatRef.current) ribbonAMatRef.current.opacity = vis * 0.96;
+      if (ribbonBMatRef.current) ribbonBMatRef.current.opacity = vis * 0.85;
+      if (sheenMatRef.current) sheenMatRef.current.uniforms.uOpacity.value = vis * 0.52;
     }
   });
 
   return (
     <group>
-      {/* Sculptural Champagne-Gold & Obsidian Infinity Ribbon */}
+      {/* Sculptural Liquid-Obsidian & Champagne-Gold Infinity Ribbon (Zero Wireframe Soup) */}
       {showWireframeLoop && (
         <group ref={wireGroupRef}>
-          {/* Translucent dark-gold brushed glass inner body for studio IBL highlights */}
           <mesh geometry={tubeGeometries.coreShell}>
             <meshPhysicalMaterial
               ref={solidMatRef}
-              color="#261b0b"
-              emissive="#8a5a14"
-              emissiveIntensity={0.35}
-              metalness={0.85}
-              roughness={0.18}
+              color="#141824"
+              emissive="#3b290e"
+              emissiveIntensity={0.24}
+              metalness={0.96}
+              roughness={0.11}
               clearcoat={1}
-              clearcoatRoughness={0.08}
+              clearcoatRoughness={0.05}
+              envMapIntensity={2.5}
               transparent
-              opacity={0.42}
-              depthWrite={false}
+              opacity={0.94}
             />
           </mesh>
 
-          {/* Precision Geodesic Gold Hairline Cage */}
-          <mesh geometry={tubeGeometries.outerWire}>
-            <meshStandardMaterial
-              ref={wireMatRef}
-              color={palette?.goldPrimary ?? "#e5b34b"}
-              emissive={palette?.goldPrimary ?? "#e5b34b"}
-              emissiveIntensity={0.82}
-              metalness={0.9}
-              roughness={0.22}
-              wireframe
+          <mesh geometry={tubeGeometries.ribbonA}>
+            <meshPhysicalMaterial
+              ref={ribbonAMatRef}
+              color={palette?.goldPrimary ?? "#e6c37a"}
+              emissive="#946c26"
+              emissiveIntensity={0.42}
+              metalness={0.98}
+              roughness={0.15}
+              clearcoat={1}
+              envMapIntensity={2.4}
               transparent
-              opacity={0.46}
-              depthWrite={false}
+              opacity={0.96}
             />
           </mesh>
 
-          {/* Delicate Fiber-Optic Core Filament */}
-          <mesh geometry={tubeGeometries.innerFilament}>
-            <meshBasicMaterial
-              ref={innerMatRef}
-              color="#ffe8b0"
+          <mesh geometry={tubeGeometries.ribbonB}>
+            <meshPhysicalMaterial
+              ref={ribbonBMatRef}
+              color="#c8b080"
+              emissive="#5c461f"
+              emissiveIntensity={0.28}
+              metalness={0.96}
+              roughness={0.18}
+              envMapIntensity={2.1}
               transparent
-              opacity={0.72}
+              opacity={0.85}
+            />
+          </mesh>
+
+          <mesh geometry={tubeGeometries.sheenShell}>
+            <shaderMaterial
+              ref={sheenMatRef}
+              vertexShader={LOOP_SHEEN_VERT}
+              fragmentShader={LOOP_SHEEN_FRAG}
+              uniforms={sheenUniforms}
+              transparent
+              depthWrite={false}
               blending={THREE.AdditiveBlending}
-              depthWrite={false}
             />
           </mesh>
         </group>

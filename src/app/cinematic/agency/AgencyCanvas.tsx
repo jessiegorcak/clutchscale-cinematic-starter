@@ -50,7 +50,8 @@ export default function AgencyCanvas({
   onFocusChange,
   onFpsSample,
 }: AgencyCanvasProps) {
-  const highQualityGlass = profile.tier !== "low" && (typeof window === "undefined" || window.innerWidth >= 768);
+  const highQualityGlass =
+    profile.tier !== "low" && (typeof window === "undefined" || window.innerWidth >= 768);
 
   return (
     <Canvas
@@ -66,48 +67,48 @@ export default function AgencyCanvas({
       }}
       style={{ width: "100%", height: "100%", display: "block" }}
     >
-      <color attach="background" args={["#04050a"]} />
-      <fogExp2 attach="fog" args={["#04050a", 0.008]} />
+      <color attach="background" args={["#040712"]} />
+      <fogExp2 attach="fog" args={["#040712", 0.008]} />
 
-      {/* Studio Three-Point Key / Rim / Fill Lighting */}
-      <ambientLight intensity={0.28} />
-      <directionalLight position={[5, 7, 9]} intensity={1.9} color="#fff5e0" />
-      <directionalLight position={[-6, -3, 5]} intensity={1.0} color="#818cf8" />
-      <directionalLight position={[0, 4, -8]} intensity={0.9} color="#38bdf8" />
+      {/* Restrained Luxury Editorial Three-Point Studio Lighting (Champagne & Moonlight Navy) */}
+      <ambientLight intensity={0.24} color="#c9d6ed" />
+      <directionalLight position={[5.5, 7.5, 9]} intensity={2.05} color="#fff3dc" />
+      <directionalLight position={[-6.5, -2.5, 5.5]} intensity={1.05} color="#8ba6d9" />
+      <directionalLight position={[0, 4.5, -9]} intensity={0.95} color="#e6c37a" />
 
-      {/* Procedural Studio IBL Softbox Environment for Crystal Glass & Brushed Metal Reflections */}
+      {/* Unified Studio HDRI Softbox Environment (Champagne-Gold & Cool Slate-Navy) */}
       <Environment resolution={256} frames={1}>
-        <group rotation={[-Math.PI / 4, 0, 0]}>
+        <group rotation={[-Math.PI / 5, 0, 0]}>
           <Lightformer
             form="rect"
-            intensity={2.4}
-            color="#fff6e5"
-            position={[0, 6, 4]}
-            scale={[14, 2.2, 1]}
+            intensity={2.8}
+            color="#fff4e0"
+            position={[0, 6.5, 4.5]}
+            scale={[14, 2.0, 1]}
             target={[0, 0, 0]}
           />
           <Lightformer
             form="rect"
-            intensity={1.6}
-            color="#a78bfa"
-            position={[-8, 1, 2]}
-            scale={[4, 10, 1]}
+            intensity={1.7}
+            color="#96b2e3"
+            position={[-8.5, 1.5, 2.5]}
+            scale={[3.2, 11, 1]}
             target={[0, 0, 0]}
           />
           <Lightformer
             form="rect"
-            intensity={1.5}
-            color="#38bdf8"
-            position={[8, -1, 2]}
-            scale={[4, 10, 1]}
+            intensity={2.1}
+            color="#f0ce86"
+            position={[8.5, -0.5, 3.0]}
+            scale={[2.6, 10, 1]}
             target={[0, 0, 0]}
           />
           <Lightformer
-            form="ring"
-            intensity={1.8}
-            color="#f5d08a"
-            position={[0, -5, -4]}
-            scale={8}
+            form="rect"
+            intensity={1.3}
+            color="#e6c37a"
+            position={[0, -6.5, 2.5]}
+            scale={[12, 2.4, 1]}
             target={[0, 0, 0]}
           />
         </group>
@@ -115,11 +116,11 @@ export default function AgencyCanvas({
 
       <LiquidDistortionBackground
         scrollProgressRef={scrollProgressRef}
-        baseColor="#04050a"
-        goldColor="#e8be66"
-        nebulaColorA="#5b21b6"
-        nebulaColorB="#0284c7"
-        coreColor="#6d28d9"
+        baseColor="#040712"
+        goldColor="#e6c37a"
+        nebulaColorA="#1d356b"
+        nebulaColorB="#0f4c81"
+        coreColor="#0d1b38"
       />
 
       <ParticleMorph
@@ -143,19 +144,19 @@ export default function AgencyCanvas({
 
       <CameraFlythrough
         scrollProgressRef={scrollProgressRef}
-        wireframeColor="#6366f1"
-        coreColor="#a855f7"
-        tunnelMetalColor="#202430"
-        tunnelLightColor="#e8be66"
+        wireframeColor="#162340"
+        coreColor="#e6c37a"
+        tunnelMetalColor="#0b1224"
+        tunnelLightColor="#e6c37a"
       />
 
       <CinematicPostFX
         enabled={profile.enableBloom}
-        bloomIntensity={0.58}
-        bloomThreshold={0.76}
-        chromaticOffset={0.00055}
-        noiseOpacity={0.022}
-        vignetteDarkness={0.58}
+        bloomIntensity={0.48}
+        bloomThreshold={0.80}
+        chromaticOffset={0.00045}
+        noiseOpacity={0.032}
+        vignetteDarkness={0.60}
       />
 
       <FpsReporter onFpsSample={onFpsSample} />
