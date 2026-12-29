@@ -28,6 +28,7 @@ import {
   type ShowroomCheckoutResponse,
 } from "./showroomCart";
 import { ShowroomScene } from "./ShowroomScene";
+import { CyclesTurntableStage } from "./CyclesTurntableStage";
 
 class WebGLErrorBoundary extends Component<
   { fallback: React.ReactNode; children: React.ReactNode },
@@ -64,6 +65,7 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [overlaySide, setOverlaySide] = useState<"left" | "right">("right");
   const [orbitReady, setOrbitReady] = useState(false);
+  const [inspectMode, setInspectMode] = useState<"3d" | "cycles">("3d");
 
   const [isMobile, setIsMobile] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -166,6 +168,7 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
       const slot = getProductSlotTransform(layout, index, config.products.length);
       setSelectedId(p.id);
       setHoveredId(null);
+      setInspectMode("3d");
       setOverlaySide(slot.fallbackPanelSide);
       setAnnouncement(`Inspecting ${p.name}, ${formatPrice(p.price, currency)}.`);
     },
@@ -291,15 +294,20 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
                     {product.edition && <span className="text-amber-300">{product.edition}</span>}
                   </div>
                   <div
-                    className="mt-4 flex h-36 items-center justify-center rounded-xl border border-white/10"
-                    style={{
-                      background: `radial-gradient(circle at 50% 35%, ${variant.colorHex}55, #09090b 80%)`,
-                    }}
+                    className="mt-4 flex h-44 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#07080b]"
                   >
-                    <div
-                      className="h-16 w-16 rounded-full border border-white/25 shadow-2xl"
-                      style={{ backgroundColor: variant.colorHex }}
-                    />
+                    {product.turntable ? (
+                      <img
+                        src={`${product.turntable.dir}/frame-00.webp`}
+                        alt={product.name}
+                        className="h-full w-full object-contain p-2 transition duration-500 hover:scale-105"
+                      />
+                    ) : (
+                      <div
+                        className="h-16 w-16 rounded-full border border-white/25 shadow-2xl"
+                        style={{ backgroundColor: variant.colorHex }}
+                      />
+                    )}
                   </div>
                   <h3 className="mt-4 text-xl font-semibold">{product.name}</h3>
                   <p className="text-xs text-zinc-400">{product.subtitle}</p>
@@ -383,16 +391,16 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
       </div>
 
       {/* Top Navigation & Preset Bar */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-4 py-4 md:px-7">
-        <div className="pointer-events-auto flex items-center gap-3">
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-2 px-3 py-3.5 md:gap-3 md:px-7 md:py-4">
+        <div className="pointer-events-auto flex min-w-0 items-center gap-2 md:gap-3">
           <Link
             href="/cinematic"
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-zinc-950/75 px-3 py-1.5 text-xs text-zinc-300 backdrop-blur-md transition hover:border-white/30 hover:text-white"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full border border-white/15 bg-[#090a0e]/85 px-2.5 py-1.5 text-[11px] text-zinc-300 backdrop-blur-xl transition hover:border-white/30 hover:text-white md:gap-1.5 md:px-3 md:text-xs"
           >
-            <ArrowLeft className="h-3.5 w-3.5" /> Hub
+            <ArrowLeft className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Hub</span>
           </Link>
-          <div className="rounded-full border border-white/10 bg-zinc-950/75 px-4 py-1.5 backdrop-blur-md">
-            <span className="text-xs font-semibold tracking-[0.2em] uppercase text-white">
+          <div className="truncate rounded-full border border-white/12 bg-[#090a0e]/85 px-3 py-1.5 backdrop-blur-xl md:px-4">
+            <span className="text-[11px] font-semibold tracking-[0.18em] uppercase text-white md:text-xs md:tracking-[0.22em]">
               {config.brandName}
             </span>
             {config.brandTagline && (
@@ -491,13 +499,23 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
         fallback2DGrid
       )}
 
+      {/* Apple-Style Pre-Rendered Blender Cycles 360° Studio Turntable Overlay */}
+      {viewMode === "3d" && selectedProduct?.turntable && inspectMode === "cycles" && (
+        <CyclesTurntableStage
+          productName={selectedProduct.name}
+          turntable={selectedProduct.turntable}
+          overlaySide={overlaySide}
+          reducedMotion={reducedMotion}
+        />
+      )}
+
       {/* Adaptive Side Product Inspection Panel */}
       {viewMode === "3d" && selectedProduct && activeVariant && (
         <aside
           data-testid="inspect-panel"
           data-side={overlaySide}
           aria-label={`${selectedProduct.name} product details`}
-          className={`fixed inset-x-3 bottom-3 top-auto z-30 flex max-h-[50vh] w-auto max-w-none flex-col justify-between overflow-y-auto rounded-2xl border border-white/15 bg-zinc-950/82 p-5 backdrop-blur-xl shadow-2xl transition-all duration-300 md:inset-x-auto md:bottom-8 md:top-24 md:max-h-none md:w-[calc(100%-2rem)] md:max-w-md md:p-6 ${
+          className={`fixed inset-x-3 bottom-3 top-auto z-30 flex max-h-[52vh] w-auto max-w-none flex-col justify-between overflow-y-auto rounded-2xl border border-white/[0.14] bg-[#090a0e]/[0.94] p-5 backdrop-blur-2xl shadow-[0_28px_90px_rgba(0,0,0,0.85)] transition-all duration-300 md:inset-x-auto md:bottom-7 md:top-20 md:max-h-none md:w-[calc(100%-2rem)] md:max-w-[26rem] md:p-6 ${
             overlaySide === "right" ? "right-4 md:right-8" : "left-4 md:left-8"
           }`}
         >
@@ -518,8 +536,37 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
               )}
             </div>
 
-            <div className="mt-5">
-              <p className="text-[10px] uppercase tracking-[0.24em] text-zinc-400">
+            {selectedProduct.turntable && (
+              <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl border border-white/12 bg-white/[0.04] p-1">
+                <button
+                  type="button"
+                  onClick={() => setInspectMode("3d")}
+                  data-testid="inspect-mode-3d"
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-medium transition ${
+                    inspectMode === "3d"
+                      ? "bg-white text-zinc-950 shadow"
+                      : "text-zinc-300 hover:text-white"
+                  }`}
+                >
+                  <Box className="h-3.5 w-3.5" /> Interactive 3D
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setInspectMode("cycles")}
+                  data-testid="inspect-mode-cycles"
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-medium transition ${
+                    inspectMode === "cycles"
+                      ? "bg-amber-200 text-zinc-950 shadow"
+                      : "text-zinc-300 hover:text-white"
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5" /> Cycles Studio 360°
+                </button>
+              </div>
+            )}
+
+            <div className="mt-4">
+              <p className="text-[10px] uppercase tracking-[0.24em] text-amber-200/80">
                 {selectedProduct.category}
               </p>
               <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">
@@ -617,10 +664,10 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
                   key={spec.label}
                   className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2"
                 >
-                  <div className="text-[10px] uppercase tracking-[0.15em] text-zinc-500">
+                  <div className="text-[10px] uppercase tracking-[0.16em] text-zinc-400">
                     {spec.label}
                   </div>
-                  <div className="mt-0.5 text-xs font-medium text-zinc-200">{spec.value}</div>
+                  <div className="mt-0.5 text-xs font-medium text-white">{spec.value}</div>
                 </div>
               ))}
             </div>
@@ -653,7 +700,7 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
               <span>Esc to exit</span>
             </div>
             {selectedProduct.modelCredit && (
-              <p className="text-[10px] leading-snug text-zinc-500" data-testid="model-credit">
+              <p className="text-[10px] leading-snug text-zinc-400" data-testid="model-credit">
                 {selectedProduct.modelCredit}. Studio lighting: Poly Haven HDRIs (CC0).
               </p>
             )}
@@ -663,7 +710,7 @@ export function SpatialShowroom({ config }: { config: SpatialShowroomConfig }) {
 
       {/* Bottom Accessible Product Dock (when browsing wide view) */}
       {viewMode === "3d" && !selectedProduct && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-5 z-20 flex flex-col items-center gap-2.5 px-4">
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-20 flex flex-col items-center gap-2 px-4">
           <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-white/12 bg-zinc-950/75 px-3 py-2 backdrop-blur-md">
             {config.products.map((product, idx) => {
               const isHover = hoveredId === product.id;

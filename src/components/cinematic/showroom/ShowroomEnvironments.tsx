@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useMemo } from "react";
-import { ContactShadows, MeshReflectorMaterial } from "@react-three/drei";
+import * as THREE from "three";
+import { ContactShadows, MeshReflectorMaterial, RoundedBox, useTexture } from "@react-three/drei";
 import type { ShowroomLayoutPreset } from "./types";
 import type { ProductSlotTransform } from "./layouts";
 import { createArchitecturalConcreteTextures } from "./ProceduralTextures";
@@ -10,265 +11,350 @@ interface ShowroomEnvironmentProps {
   layout: ShowroomLayoutPreset;
   slots: ProductSlotTransform[];
   isLowTier: boolean;
+  isPortraitMobile?: boolean;
 }
 
-export function ShowroomEnvironment({ layout, slots, isLowTier }: ShowroomEnvironmentProps) {
-  const wallTex = useMemo(() => createArchitecturalConcreteTextures("gallery-wall"), []);
+export function ShowroomEnvironment({
+  layout,
+  slots,
+  isLowTier,
+  isPortraitMobile = false,
+}: ShowroomEnvironmentProps) {
+  const [
+    wallDiff,
+    wallNor,
+    wallRough,
+    stoneDiff,
+    stoneNor,
+    stoneRough,
+    oakDiff,
+    oakNor,
+    oakRough,
+  ] = useTexture([
+    "/cinematic/showroom/textures/gallery-wall-diff.webp",
+    "/cinematic/showroom/textures/gallery-wall-nor.webp",
+    "/cinematic/showroom/textures/gallery-wall-rough.webp",
+    "/cinematic/showroom/textures/stone-plinth-diff.webp",
+    "/cinematic/showroom/textures/stone-plinth-nor.webp",
+    "/cinematic/showroom/textures/stone-plinth-rough.webp",
+    "/cinematic/showroom/textures/oak-floor-diff.webp",
+    "/cinematic/showroom/textures/oak-floor-nor.webp",
+    "/cinematic/showroom/textures/oak-floor-rough.webp",
+  ]);
+
   const garageTex = useMemo(() => createArchitecturalConcreteTextures("garage-floor"), []);
-  const oakTex = useMemo(() => createArchitecturalConcreteTextures("oak-floor"), []);
 
   useEffect(() => {
-    wallTex.map.repeat.set(3.2, 1.8);
-    wallTex.bumpMap.repeat.set(3.2, 1.8);
-    wallTex.roughnessMap.repeat.set(3.2, 1.8);
+    const setup = (t: THREE.Texture, rx: number, ry: number, srgb = false) => {
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(rx, ry);
+      t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      t.anisotropy = 4;
+      t.needsUpdate = true;
+    };
+    setup(wallDiff, 4.0, 2.6, true);
+    setup(wallNor, 4.0, 2.6, false);
+    setup(wallRough, 4.0, 2.6, false);
+
+    setup(stoneDiff, 1.4, 1.4, true);
+    setup(stoneNor, 1.4, 1.4, false);
+    setup(stoneRough, 1.4, 1.4, false);
+
+    setup(oakDiff, 5.0, 5.0, true);
+    setup(oakNor, 5.0, 5.0, false);
+    setup(oakRough, 5.0, 5.0, false);
 
     garageTex.map.repeat.set(4, 4);
     garageTex.bumpMap.repeat.set(4, 4);
 
-    oakTex.map.repeat.set(4, 4);
-    oakTex.bumpMap.repeat.set(4, 4);
-
     return () => {
-      wallTex.dispose();
       garageTex.dispose();
-      oakTex.dispose();
     };
-  }, [wallTex, garageTex, oakTex]);
+  }, [wallDiff, wallNor, wallRough, stoneDiff, stoneNor, stoneRough, oakDiff, oakNor, oakRough, garageTex]);
 
   return (
     <group>
-      {/* 1. WALL SHELVES — Board-formed concrete gallery wall + floating frosted glass shelves */}
+      {/* 1. WALL SHELVES — Honed Venetian Plaster Flagship Gallery + Bevelled Nero Stone & Bronze Shelves */}
       {layout === "wall-shelves" && (
         <group>
-          {/* Photoreal architectural concrete back wall */}
-          <mesh position={[0, 0.8, -0.78]} receiveShadow>
-            <planeGeometry args={[18, 10]} />
+          {/* Full-height architectural Venetian plaster back wall (extends deep below y=-6 so no bottom seam ever appears) */}
+          <mesh position={[0, 0.2, -0.82]} receiveShadow>
+            <planeGeometry args={[22, 16]} />
             <meshStandardMaterial
-              map={wallTex.map}
-              bumpMap={wallTex.bumpMap}
-              bumpScale={0.03}
-              roughnessMap={wallTex.roughnessMap}
+              map={wallDiff}
+              normalMap={wallNor}
+              normalScale={new THREE.Vector2(0.35, 0.35)}
+              roughnessMap={wallRough}
               roughness={0.86}
               metalness={0.04}
-              color="#6b7078"
+              color="#3a3d45"
+              envMapIntensity={0.45}
             />
           </mesh>
 
-          {/* Subtle architectural ceiling overhang with cove wash */}
-          <mesh position={[0, 3.6, -0.25]}>
-            <boxGeometry args={[18, 0.3, 1.6]} />
-            <meshStandardMaterial color="#1f2228" roughness={0.78} />
-          </mesh>
+          {/* Subtle architectural vertical bay reveals (luxury boutique panelling) */}
+          {[-3.65, -1.22, 1.22, 3.65].map((rx) => (
+            <mesh key={rx} position={[rx, 0.2, -0.805]}>
+              <boxGeometry args={[0.022, 12, 0.018]} />
+              <meshStandardMaterial color="#181a1f" roughness={0.65} metalness={0.35} />
+            </mesh>
+          ))}
 
-          {/* Dark polished gallery floor with a subtle reflection */}
-          <mesh position={[0, -2.15, 2.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <planeGeometry args={[20, 14]} />
-            {isLowTier ? (
-              <meshStandardMaterial color="#0d0f12" roughness={0.7} metalness={0.05} envMapIntensity={0.15} />
-            ) : (
-              <MeshReflectorMaterial
-                blur={[400, 120]}
-                resolution={1024}
-                mixBlur={1}
-                mixStrength={1.4}
-                roughness={0.72}
-                depthScale={1.1}
-                minDepthThreshold={0.4}
-                maxDepthThreshold={1.4}
-                color="#15171b"
-                metalness={0.45}
-                mirror={0.28}
-              />
-            )}
-          </mesh>
+          {/* Overhead recessed architectural cove valance + warm champagne light strip (landscape/desktop) */}
+          {!isPortraitMobile && (
+            <group>
+              <mesh position={[0, 3.45, -0.25]}>
+                <boxGeometry args={[20, 0.32, 1.4]} />
+                <meshStandardMaterial color="#14161b" roughness={0.78} metalness={0.12} />
+              </mesh>
+              <mesh position={[0, 3.28, -0.74]}>
+                <boxGeometry args={[14, 0.022, 0.06]} />
+                <meshStandardMaterial
+                  color="#fff4e0"
+                  emissive="#f5d5a3"
+                  emissiveIntensity={1.65}
+                  toneMapped={false}
+                />
+              </mesh>
+            </group>
+          )}
 
-          {/* Floating frosted glass shelves with brushed titanium wall brackets */}
+          {/* Dark honed basalt gallery floor — omitted on portrait mobile so the vertical gallery wall fills the frame cleanly */}
+          {!isPortraitMobile && (
+            <mesh position={[0, -2.55, 2.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <planeGeometry args={[22, 16]} />
+              {isLowTier ? (
+                <meshStandardMaterial color="#090a0d" roughness={0.65} metalness={0.15} envMapIntensity={0.2} />
+              ) : (
+                <MeshReflectorMaterial
+                  blur={[380, 120]}
+                  resolution={512}
+                  mixBlur={1}
+                  mixStrength={1.2}
+                  roughness={0.68}
+                  depthScale={1.0}
+                  minDepthThreshold={0.4}
+                  maxDepthThreshold={1.4}
+                  color="#0b0c10"
+                  metalness={0.35}
+                  mirror={0.22}
+                />
+              )}
+            </mesh>
+          )}
+
+          {/* Sculpted bevelled honed Nero Marquina stone shelves with concealed cantilever mount & warm bronze reveal */}
           {slots.map((slot, idx) => (
-            <group key={idx} position={[slot.position[0], slot.supportY, slot.position[2] - 0.12]}>
-              {/* Main glass slab */}
-              <mesh castShadow receiveShadow>
-                <boxGeometry args={[1.68, 0.055, 0.92]} />
-                {isLowTier ? (
-                  <meshStandardMaterial
-                    color="#0c0e12"
-                    roughness={0.55}
-                    metalness={0.15}
-                    envMapIntensity={0.25}
-                  />
-                ) : (
-                  <meshPhysicalMaterial
-                    color="#1c2128"
-                    transmission={0.18}
-                    thickness={0.42}
-                    ior={1.52}
-                    roughness={0.14}
-                    metalness={0.04}
-                    clearcoat={1}
-                    clearcoatRoughness={0.08}
-                    attenuationColor="#bae6fd"
-                    attenuationDistance={1.6}
-                  />
-                )}
+            <group key={idx} position={[slot.position[0], slot.supportY, slot.position[2] - 0.14]}>
+              {/* Main bevelled honed stone shelf body — receives real shadows & subtle reflections */}
+              <RoundedBox
+                args={[1.76, 0.072, 0.98]}
+                radius={0.014}
+                smoothness={4}
+                castShadow
+                receiveShadow
+              >
+                <meshStandardMaterial
+                  map={stoneDiff}
+                  normalMap={stoneNor}
+                  normalScale={new THREE.Vector2(0.22, 0.22)}
+                  roughnessMap={stoneRough}
+                  color="#262930"
+                  roughness={0.30}
+                  metalness={0.14}
+                  envMapIntensity={0.75}
+                />
+              </RoundedBox>
+
+              {/* Recessed brushed warm champagne-bronze front inlay trim */}
+              <mesh position={[0, -0.008, 0.486]}>
+                <boxGeometry args={[1.72, 0.014, 0.012]} />
+                <meshStandardMaterial
+                  color="#c9ab7e"
+                  metalness={0.88}
+                  roughness={0.26}
+                  envMapIntensity={1.2}
+                />
               </mesh>
-              {/* Dark polished stone top */}
-              <mesh position={[0, 0.0295, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-                <planeGeometry args={[1.66, 0.9]} />
-                <meshBasicMaterial color="#101318" />
+
+              {/* Subtle warm architectural LED under-shelf grazing strip (hidden flush underneath) */}
+              <mesh position={[0, -0.038, -0.18]}>
+                <boxGeometry args={[1.38, 0.008, 0.03]} />
+                <meshStandardMaterial
+                  color="#ffe9c7"
+                  emissive="#f3cb8f"
+                  emissiveIntensity={1.35}
+                  toneMapped={false}
+                />
               </mesh>
-              {/* Crisp frosted front edge highlight */}
-              <mesh position={[0, 0, 0.462]}>
-                <boxGeometry args={[1.68, 0.052, 0.008]} />
-                <meshStandardMaterial color="#3a414b" emissive="#64748b" emissiveIntensity={0.04} roughness={0.35} metalness={0.4} />
-              </mesh>
-              {/* Recessed brushed titanium wall brackets */}
-              {[-0.56, 0.56].map((bx) => (
-                <mesh key={bx} position={[bx, -0.045, -0.34]} castShadow>
-                  <boxGeometry args={[0.09, 0.05, 0.34]} />
-                  <meshStandardMaterial color="#94a3b8" metalness={0.88} roughness={0.22} />
-                </mesh>
-              ))}
+
+              {/* Soft ambient occlusion contact shadow grounding the product on the stone shelf */}
+              <ContactShadows
+                position={[0, 0.038, 0.14]}
+                opacity={0.62}
+                scale={1.85}
+                blur={1.85}
+                far={1.4}
+                resolution={isLowTier ? 128 : 256}
+                color="#040507"
+                frames={1}
+              />
             </group>
           ))}
         </group>
       )}
 
-      {/* 2. PEDESTAL GALLERY — Monolithic museum concrete plinths */}
+      {/* 2. PEDESTAL GALLERY — Sculpted Honed Stone Museum Plinths with Bronze Reveal */}
       {layout === "pedestal-gallery" && (
         <group>
-          <mesh position={[0, 1.2, -3.2]} receiveShadow>
-            <planeGeometry args={[22, 11]} />
+          <mesh position={[0, 1.0, -3.2]} receiveShadow>
+            <planeGeometry args={[24, 14]} />
             <meshStandardMaterial
-              map={wallTex.map}
-              bumpMap={wallTex.bumpMap}
-              bumpScale={0.022}
-              color="#787c82"
-              roughness={0.9}
+              map={wallDiff}
+              normalMap={wallNor}
+              normalScale={new THREE.Vector2(0.3, 0.3)}
+              roughnessMap={wallRough}
+              color="#434750"
+              roughness={0.88}
             />
           </mesh>
           <mesh position={[0, -1.78, 1]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[24, 18]} />
-            <meshStandardMaterial color="#181a1f" roughness={0.52} metalness={0.12} />
+            <meshStandardMaterial color="#101216" roughness={0.48} metalness={0.16} />
           </mesh>
-          {slots.map((slot, idx) => (
-            <group key={idx} position={[slot.position[0], (slot.surfaceY - 0.015 - 1.78) / 2, slot.position[2]]}>
-              <mesh castShadow receiveShadow>
-                <boxGeometry args={[1.18, Math.max(0.3, slot.surfaceY - 0.015 + 1.78), 1.18]} />
-                <meshStandardMaterial
-                  map={wallTex.map}
-                  roughness={0.82}
-                  metalness={0.06}
-                  color="#50545c"
+          {slots.map((slot, idx) => {
+            const h = Math.max(0.3, slot.surfaceY - 0.015 + 1.78);
+            return (
+              <group key={idx} position={[slot.position[0], (slot.surfaceY - 0.015 - 1.78) / 2, slot.position[2]]}>
+                <RoundedBox args={[1.22, h, 1.22]} radius={0.02} smoothness={4} castShadow receiveShadow>
+                  <meshStandardMaterial
+                    map={stoneDiff}
+                    normalMap={stoneNor}
+                    roughnessMap={stoneRough}
+                    roughness={0.38}
+                    metalness={0.1}
+                    color="#2c3038"
+                  />
+                </RoundedBox>
+                <mesh position={[0, h / 2 - 0.012, 0]}>
+                  <boxGeometry args={[1.235, 0.014, 1.235]} />
+                  <meshStandardMaterial color="#c9ab7e" metalness={0.88} roughness={0.26} />
+                </mesh>
+                <ContactShadows
+                  position={[0, h / 2 + 0.005, 0]}
+                  opacity={0.65}
+                  scale={1.5}
+                  blur={1.8}
+                  far={1.4}
+                  resolution={isLowTier ? 128 : 256}
+                  color="#040507"
+                  frames={1}
                 />
-              </mesh>
-              {/* Top illuminated trim */}
-              <mesh position={[0, Math.max(0.3, slot.surfaceY - 0.015 + 1.78) / 2 + 0.005, 0]}>
-                <boxGeometry args={[1.2, 0.02, 1.2]} />
-                <meshStandardMaterial color="#15181d" metalness={0.35} roughness={0.32} envMapIntensity={0.4} />
-              </mesh>
-            </group>
-          ))}
+              </group>
+            );
+          })}
         </group>
       )}
 
-      {/* 3. CAROUSEL RING — Obsidian & brushed titanium circular exhibition dais */}
+      {/* 3. CAROUSEL RING — Obsidian & Brushed Bronze Circular Exhibition Ring */}
       {layout === "carousel-ring" && (
         <group>
-          <mesh position={[0, -0.56, 0]} receiveShadow>
-            <cylinderGeometry args={[3.4, 3.6, 0.48, 64]} />
-            <meshStandardMaterial color="#0e1116" roughness={0.42} metalness={0.3} envMapIntensity={0.45} />
+          <mesh position={[0, -1.12, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <circleGeometry args={[12, 64]} />
+            <meshStandardMaterial color="#0b0d12" roughness={0.42} metalness={0.3} />
           </mesh>
-          {/* Glowing rim accent */}
-          <mesh position={[0, -0.32, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[3.42, 0.024, 16, 72]} />
-            <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.85} />
+          <mesh position={[0, -0.78, 0]} receiveShadow castShadow>
+            <cylinderGeometry args={[3.45, 3.65, 0.64, 64]} />
+            <meshStandardMaterial
+              map={stoneDiff}
+              roughnessMap={stoneRough}
+              color="#1b1e25"
+              roughness={0.32}
+              metalness={0.24}
+            />
           </mesh>
-          {/* Low brushed centre inlay (kept low so it never hides a product) */}
-          <mesh position={[0, -0.315, 0]} receiveShadow>
-            <cylinderGeometry args={[0.62, 0.62, 0.012, 48]} />
-            <meshStandardMaterial color="#2a2f38" metalness={0.85} roughness={0.28} />
+          <mesh position={[0, -0.455, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[3.38, 3.45, 64]} />
+            <meshStandardMaterial color="#d4b483" emissive="#c9a56e" emissiveIntensity={0.45} metalness={0.9} roughness={0.2} />
           </mesh>
-          <mesh position={[0, -0.82, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <planeGeometry args={[28, 28]} />
-            <meshStandardMaterial color="#0b0d11" roughness={0.48} metalness={0.2} />
-          </mesh>
+          <ContactShadows
+            position={[0, -0.44, 0]}
+            opacity={0.55}
+            scale={9}
+            blur={2}
+            far={2}
+            resolution={isLowTier ? 128 : 256}
+            frames={1}
+          />
         </group>
       )}
 
-      {/* 4. GARAGE BAY — Architectural concrete bay + LED lightbars + epoxy floor */}
+      {/* 4. GARAGE BAY — Architectural Concrete Studio Bay with Linear LED Lightbars */}
       {layout === "garage-lot" && (
         <group>
-          <mesh position={[0, 1.3, -2.6]} receiveShadow>
-            <planeGeometry args={[22, 10]} />
-            <meshStandardMaterial
-              map={wallTex.map}
-              bumpMap={wallTex.bumpMap}
-              bumpScale={0.025}
-              color="#43474f"
-              roughness={0.88}
-            />
-          </mesh>
-          <mesh position={[0, -0.36, 1.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <planeGeometry args={[26, 18]} />
+          <mesh position={[0, -1.05, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <planeGeometry args={[28, 20]} />
             <meshStandardMaterial
               map={garageTex.map}
-              roughness={0.26}
-              metalness={0.25}
-              color="#1e222b"
+              bumpMap={garageTex.bumpMap}
+              bumpScale={0.015}
+              color="#181b21"
+              roughness={0.34}
+              metalness={0.28}
             />
           </mesh>
-          {/* Overhead studio LED lightbars */}
+          <mesh position={[0, 2.0, -4.6]} receiveShadow>
+            <planeGeometry args={[28, 10]} />
+            <meshStandardMaterial map={wallDiff} normalMap={wallNor} color="#282c34" roughness={0.86} />
+          </mesh>
           {[-2.4, 0, 2.4].map((x) => (
-            <mesh key={x} position={[x, 2.95, 0.1]}>
+            <mesh key={x} position={[x, 3.6, -0.4]}>
               <boxGeometry args={[1.6, 0.05, 0.14]} />
-              <meshStandardMaterial color="#f8fafc" emissive="#e0f2fe" emissiveIntensity={2.2} />
+              <meshStandardMaterial color="#f8fafc" emissive="#e2e8f0" emissiveIntensity={1.6} toneMapped={false} />
             </mesh>
           ))}
-          {/* Bay floor pads */}
-          {slots.map((slot, idx) => (
-            <mesh key={idx} position={[slot.position[0], -0.345, slot.position[2]]} rotation={[-Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[0.72, 0.76, 40]} />
-              <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.45} />
-            </mesh>
-          ))}
+          <ContactShadows
+            position={[0, -1.03, 0]}
+            opacity={0.62}
+            scale={12}
+            blur={2}
+            far={2.2}
+            resolution={isLowTier ? 128 : 256}
+            frames={1}
+          />
         </group>
       )}
 
-      {/* 5. FURNITURE ROOM — Warm daylight architectural gallery with oak floorboards */}
+      {/* 5. LIVING ROOM — Warm Daylight Architectural Room with Poly Haven Oak Floorboards */}
       {layout === "furniture-room" && (
         <group>
-          {/* Warm plaster wall */}
-          <mesh position={[0, 1.4, -2.4]} receiveShadow>
-            <planeGeometry args={[22, 10]} />
-            <meshStandardMaterial color="#d6cfc4" roughness={0.92} metalness={0.02} />
-          </mesh>
-          {/* Baseboard */}
-          <mesh position={[0, -0.24, -2.36]}>
-            <boxGeometry args={[22, 0.22, 0.06]} />
-            <meshStandardMaterial color="#b8afa2" roughness={0.85} />
-          </mesh>
-          {/* Oak floorboards */}
-          <mesh position={[0, -0.35, 1.4]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <mesh position={[0, -1.15, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[24, 18]} />
             <meshStandardMaterial
-              map={oakTex.map}
-              bumpMap={oakTex.bumpMap}
-              bumpScale={0.02}
-              roughness={0.58}
+              map={oakDiff}
+              normalMap={oakNor}
+              normalScale={new THREE.Vector2(0.3, 0.3)}
+              roughnessMap={oakRough}
+              roughness={0.64}
               metalness={0.04}
+              color="#b89f82"
             />
           </mesh>
+          <mesh position={[0, 2.0, -3.8]} receiveShadow>
+            <planeGeometry args={[24, 10]} />
+            <meshStandardMaterial map={wallDiff} normalMap={wallNor} color="#dfd6c8" roughness={0.9} />
+          </mesh>
+          <ContactShadows
+            position={[0, -1.13, 0]}
+            opacity={0.48}
+            scale={11}
+            blur={2.2}
+            far={2.2}
+            resolution={isLowTier ? 128 : 256}
+            frames={1}
+          />
         </group>
-      )}
-
-      {/* Grounded contact shadows on non-low-tier devices */}
-      {!isLowTier && (
-        <ContactShadows
-          position={[0, layout === "wall-shelves" ? -2.14 : layout === "pedestal-gallery" ? -1.77 : -0.34, 0]}
-          opacity={0.45}
-          scale={14}
-          blur={2.2}
-          far={4}
-        />
       )}
     </group>
   );

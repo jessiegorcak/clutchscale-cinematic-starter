@@ -29,6 +29,15 @@ export interface ShowroomProductSpec {
   value: string;
 }
 
+export interface ShowroomTurntableConfig {
+  /** Base directory containing frame-00.webp .. frame-(N-1).webp */
+  dir: string;
+  /** Total frame count in the 360° sequence */
+  frames: number;
+  /** Optional caption shown in the Cycles Studio badge */
+  badge?: string;
+}
+
 export interface ShowroomProduct {
   id: string;
   slug: string;
@@ -48,6 +57,8 @@ export interface ShowroomProduct {
     medium?: string;
     low?: string;
   };
+  /** Optional Apple-style pre-rendered Blender Cycles 360° turntable sequence. */
+  turntable?: ShowroomTurntableConfig;
   /** Fallback or standalone procedural Three.js model kind. */
   proceduralModel?: ProceduralModelKind;
   variants: ShowroomVariant[];

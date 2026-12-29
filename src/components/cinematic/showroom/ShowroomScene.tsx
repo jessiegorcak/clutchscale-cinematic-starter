@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { EffectComposer, Bloom, Vignette } from "@react-three/postprocessing";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Html, OrbitControls, PerformanceMonitor } from "@react-three/drei";
@@ -75,7 +76,7 @@ function ProductStageItem({
 }: ProductStageItemProps) {
   const groupRef = useRef<THREE.Group>(null);
   // GLB products are normalized with their base at local y=0, so stand them on the support surface.
-  const baseY = product.glbUrl ? slot.surfaceY : slot.position[1];
+  const baseY = (product.glbUrl ? slot.surfaceY : slot.position[1]) + (product.id === 'chrono-04' ? -0.065 : 0);
   const spotRef = useRef<THREE.SpotLight>(null);
   const targetObj = useMemo(() => new THREE.Object3D(), []);
   const { camera } = useThree();
@@ -89,7 +90,7 @@ function ProductStageItem({
 
     // Smooth spotlight intensity: bright dramatic gallery beam on hover or inspect
     if (spotRef.current) {
-      const desiredIntensity = isSelected ? 4.5 : isHovered ? 8 : hasSelection ? 2 : 6;
+      const desiredIntensity = isSelected ? 3.4 : isHovered ? 5.2 : hasSelection ? 1.5 : 3.2;
       spotRef.current.intensity = THREE.MathUtils.lerp(spotRef.current.intensity, desiredIntensity, dt * 6);
     }
 
@@ -144,7 +145,7 @@ function ProductStageItem({
         penumbra={0.78}
         distance={9}
         decay={1.8}
-        intensity={7}
+        intensity={3.2}
         color={isHovered || isSelected ? "#fff8ee" : "#dbeafe"}
         castShadow={!isLowTier}
         shadow-mapSize-width={512}
@@ -392,7 +393,7 @@ export function ShowroomScene(props: ShowroomSceneProps) {
       shadows={!isLowTier}
       dpr={dpr}
       camera={{ position: overview.position, fov: overview.fov, near: 0.1, far: 60 }}
-      gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.08 }}
+      gl={{ antialias: true, powerPreference: "high-performance", toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.94 }}
       onPointerMissed={() => {
         if (!selectedId) onHover(null);
       }}
@@ -415,27 +416,45 @@ export function ShowroomScene(props: ShowroomSceneProps) {
       />
 
       {/* Base architectural fill lighting */}
-      <ambientLight intensity={layout === "furniture-room" ? 0.25 : 0.12} />
+      <ambientLight intensity={layout === "furniture-room" ? 0.28 : 0.16} />
       <directionalLight
-        position={[3.5, 5.5, 4.5]}
-        intensity={layout === "furniture-room" ? 0.9 : 0.85}
-        color={layout === "furniture-room" ? "#fff7ed" : "#e2e8f0"}
+        position={[3.6, 5.8, 4.6]}
+        intensity={layout === "furniture-room" ? 0.85 : 0.68}
+        color={layout === "furniture-room" ? "#fff7ed" : "#fff5e6"}
+        castShadow={!isLowTier}
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.0004}
       />
 
       {/* HDRI studio lighting (Poly Haven CC0), self-hosted. Background stays the designed set. */}
       <Environment
         files={layout === "furniture-room" ? SHOWROOM_HDRI.warm : SHOWROOM_HDRI.dark}
-        environmentIntensity={layout === "furniture-room" ? 0.9 : 1.15}
-        environmentRotation={[0, Math.PI * 0.15, 0]}
+        environmentIntensity={layout === "furniture-room" ? 0.85 : 0.88}
+        environmentRotation={[0, Math.PI * 0.18, 0]}
       />
-      {/* Key + rim lights for product-shot definition */}
+      {/* Cool rim light for sculptural edge separation */}
       <directionalLight
-        position={[-4, 3.2, 2.5]}
-        intensity={layout === "furniture-room" ? 0.35 : 0.55}
-        color="#dbeafe"
+        position={[-4.2, 3.4, 2.8]}
+        intensity={layout === "furniture-room" ? 0.32 : 0.45}
+        color="#d8e6fb"
+      />
+      {/* Warm architectural overhead cove grazing light */}
+      <pointLight
+        position={[0, 3.1, 0.4]}
+        intensity={layout === "furniture-room" ? 0.45 : 0.65}
+        distance={10}
+        decay={2}
+        color="#ffe6c2"
       />
 
-      <ShowroomEnvironment layout={layout} slots={slots} isLowTier={isLowTier} />
+      <Suspense fallback={null}>
+        <ShowroomEnvironment
+          layout={layout}
+          slots={slots}
+          isLowTier={isLowTier}
+          isPortraitMobile={isMobile && viewportAspect < 1}
+        />
+      </Suspense>
 
       {products.map((product, idx) => {
         const variantId = selectedVariants[product.id] || product.variants[0]?.id;
@@ -461,6 +480,13 @@ export function ShowroomScene(props: ShowroomSceneProps) {
           />
         );
       })}
+
+      {!isLowTier && (
+        <EffectComposer multisampling={4}>
+          <Bloom mipmapBlur luminanceThreshold={1.42} intensity={0.18} />
+          <Vignette eskil={false} offset={0.26} darkness={0.40} />
+        </EffectComposer>
+      )}
 
       <CameraChoreographyRig
         layout={layout}
