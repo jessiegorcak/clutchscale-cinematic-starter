@@ -10,13 +10,22 @@ export const metadata: Metadata = {
 
 const DEMOS = [
   {
+    slug: "agency",
+    name: "Nebula Studio · Concept by ClutchScale AI",
+    industry: "Creative Agency · Interactive 3D WebGL",
+    accent: "#f5b841",
+    poster: "/cinematic/media/agency-poster.png",
+    patterns: ["56K GPU ParticleMorph", "GlassCardCarousel", "CameraFlythrough", "LiquidDistortion"],
+    desc: "Glowing gold wireframe figure-8 loop that explodes into 56,000+ GPU particles forming 3D text, dissolves into a purple/pink/cyan nebula behind a frosted glass card carousel, and flies through a pulsing purple core & golden metallic tunnel in a seamless loop.",
+  },
+  {
     slug: "showroom",
     name: "Atelier Véron · Spatial Showroom",
     industry: "Retail · Luxury · Automotive · Furniture",
     accent: "#f59e0b",
     poster: "/cinematic/product/poster.webp",
     patterns: ["3D Concrete & Glass Shelves", "Hover Spotlights", "GSAP Inspect Dolly", "5 Layout Presets", "Stripe Cart"],
-    desc: "Continuous real-time 3D retail store with photoreal concrete wall, floating frosted glass shelves, hover spotlights, adaptive-side inspection panel, live PBR variant swaps, 5 layout presets, and 2D mobile fallback.",
+    desc: "Continuous real-time 3D retail store with photoreal concrete wall, floating frosted glass shelves, hover spotlights, adaptive-side inspection panel, live PBR variant swaps, 5 layout presets, and 2D mobile fallback."
   },
   {
     slug: "car-rental",
