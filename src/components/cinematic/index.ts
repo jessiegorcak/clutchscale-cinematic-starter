@@ -11,3 +11,4 @@ export * from "./WebGLParticleAccent";
 export * from "./EditorialType";
 export * from "./SoundTrack";
 export * from "./CinematicNav";
+export * from "./showroom";

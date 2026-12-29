@@ -10,6 +10,15 @@ export const metadata: Metadata = {
 
 const DEMOS = [
   {
+    slug: "showroom",
+    name: "Atelier Véron · Spatial Showroom",
+    industry: "Retail · Luxury · Automotive · Furniture",
+    accent: "#f59e0b",
+    poster: "/cinematic/product/poster.webp",
+    patterns: ["3D Concrete & Glass Shelves", "Hover Spotlights", "GSAP Inspect Dolly", "5 Layout Presets", "Stripe Cart"],
+    desc: "Continuous real-time 3D retail store with photoreal concrete wall, floating frosted glass shelves, hover spotlights, adaptive-side inspection panel, live PBR variant swaps, 5 layout presets, and 2D mobile fallback.",
+  },
+  {
     slug: "car-rental",
     altSlug: "dealership",
     name: "Apex Exotic & Prestige Motors",
