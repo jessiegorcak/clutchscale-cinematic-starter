@@ -18,7 +18,6 @@ Production-grade starter template for building **scroll-scrubbed cinematic flags
 - `/cinematic/car-rental` & `/cinematic/dealership` (& `/cinematic/automotive`) — Luxury Exotic Rental & Dealership
 - `/cinematic/real-estate` — Construction Timelapse + Floor Plan Hotspots
 - `/cinematic/detailing` — Dirty-to-Ceramic Wipe Reveal + 30s Booking + Live SMS Lead Dashboard
-- `/cinematic/tower` — Supertall Cloud Fly-In + Dollhouse Cross-Section
 - `/cinematic/restaurant` — Sushi & Wood-Fired Pizza Parallax + Assembly + Overhead Table Map
 - `/cinematic/spa` — Rise-and-Tilt Rooftop Bathhouse + Top-Down Map + Digital NFC Key Card
 - `/cinematic/concert` — Real-Time Three.js 3D Stadium + Eye-Level Seat Dive + VIP Checkout

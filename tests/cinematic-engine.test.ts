@@ -93,7 +93,7 @@ describe("Cinematic Engine · sequenceMath", () => {
 });
 
 describe("Cinematic Asset Pipeline · Generated Manifests & Frames", () => {
-  const slugs = ["automotive", "real-estate", "detailing", "tower", "restaurant", "spa", "product"];
+  const slugs = ["automotive", "real-estate", "detailing", "restaurant", "spa", "product"];
 
   for (const slug of slugs) {
     test("manifest and frame assets exist for " + slug, () => {

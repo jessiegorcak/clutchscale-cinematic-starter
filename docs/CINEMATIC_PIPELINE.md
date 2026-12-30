@@ -20,13 +20,11 @@ Recommended target: **6–8 seconds**, **16:9**, **smooth single continuous came
    `Fixed three-quarter architectural timelapse: sunlit hillside dirt lot rapidly transforming into concrete foundation, steel framing, floor-to-ceiling glass walls, warm interior lights and infinity pool of a finished luxury villa at golden hour, photorealistic architectural visualization, no text`
 3. **Auto Detailing & Ceramic Studio**:
    `Luxury sports coupe in a dark minimalist ceramic detailing studio, dramatic overhead LED light bars reflecting across mirror-gloss metallic paint, slow orbital camera glide from hood close-up around side profile, photorealistic commercial film, no text`
-4. **Supertall Tower / Luxury Condo**:
-   `Aerial drone fly-in gliding through soft golden clouds toward a gleaming curved glass luxury supertall tower at twilight, pushing smoothly closer to reveal glowing illuminated penthouse terraces, photorealistic architectural film, no text`
-5. **Restaurant (Omakase / Artisan Pizza)**:
+4. **Restaurant (Omakase / Artisan Pizza)**:
    `Overhead and low-angle gourmet culinary cinema on dark obsidian slate: glossy omakase nigiri plates rotating smoothly past camera, transitioning into blistered wood-fired Neapolitan pizza rotating under warm amber spotlights with drifting steam, no text`
-6. **Rooftop Spa & Wellness**:
+5. **Rooftop Spa & Wellness**:
    `Luxury rooftop infinity pool overlooking twilight skyline: camera starts low gliding horizontally over steaming turquoise water, then smoothly rises upward and tilts down into a crisp top-down bird's-eye architectural view of the spa deck, sauna, cold plunge and cabanas, no text`
-7. **Technical Product Exploded View**:
+6. **Technical Product Exploded View**:
    `Dark studio product film: matte-black technical alpine jacket floating over a subtle architectural grid, smooth orbital camera movement as outer waterproof shell, thermal baffle, and graphene inner liner separate cleanly in an exploded engineering view, rim lighting, no text`
 
 ## 2. Running the Frame Extraction CLI

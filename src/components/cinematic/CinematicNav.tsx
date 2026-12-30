@@ -8,7 +8,6 @@ export const CINEMATIC_DEMO_LINKS = [
   { slug: "automotive", label: "Automotive" },
   { slug: "real-estate", label: "Real Estate" },
   { slug: "detailing", label: "Detailing" },
-  { slug: "tower", label: "Tower Tour" },
   { slug: "restaurant", label: "Restaurant" },
   { slug: "spa", label: "Rooftop Spa" },
   { slug: "concert", label: "Concert 3D" },

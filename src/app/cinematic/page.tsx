@@ -65,15 +65,6 @@ const DEMOS = [
     desc: "Scroll-driven dirty-to-ceramic mask reveal, orbital studio inspection, 30-second side-panel booking, automated SMS preview, and live shop lead dashboard.",
   },
   {
-    slug: "tower",
-    name: "Aurelia Residences Dubai",
-    industry: "Luxury Tower · Dollhouse Tour",
-    accent: "#eab308",
-    poster: "/cinematic/media/tower-dollhouse.webp",
-    patterns: ["Cloud Fly-In", "Dollhouse Cutaway", "Floor Dropdown", "Private Viewing"],
-    desc: "Glide through golden twilight clouds into a 362m glass supertall, slice open the architectural dollhouse cross-section, and inspect any floor.",
-  },
-  {
     slug: "restaurant",
     name: "Kuro & Fuoco",
     industry: "Restaurant · Omakase & Wood-Fired Pizza",
